@@ -2,3 +2,12 @@
   command = "npm run build"
   publish = "dist"
   functions = "netlify/functions"
+
+# PNB 타임라인 동기화 (cron은 UTC)
+# 증분: KST 평일 08~20시 30분마다 → UTC 23시 + 00~11시. 요일·시간 판정은 함수 안에서.
+[functions."pnb-timeline-sync-incremental"]
+  schedule = "0,30 0-11,23 * * *"
+
+# 전체 대조: KST 매일 07:00 = UTC 22:00
+[functions."pnb-timeline-sync-full"]
+  schedule = "0 22 * * *"
