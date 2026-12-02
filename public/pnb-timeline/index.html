@@ -59,7 +59,13 @@ header .count{font-size:12.5px;color:#C9D3E3;font-variant-numeric:tabular-nums}
 .chk{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--sub2);cursor:pointer}
 .guide-btn{margin-left:auto;height:28px;padding:0 10px;border:1px solid var(--line);background:#fff;border-radius:6px;cursor:pointer;font-size:12px;color:var(--sub2);display:flex;align-items:center;gap:6px}
 .guide-btn:hover{border-color:var(--teal);color:var(--teal)}
-.chk input{width:15px;height:15px;accent-color:var(--teal)}
+.chk input{appearance:none;-webkit-appearance:none;position:relative;width:30px;height:17px;margin:0;border-radius:9px;background:#C9D1DC;cursor:pointer;transition:background .15s;flex-shrink:0}
+.chk input::after{content:"";position:absolute;top:2px;left:2px;width:13px;height:13px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(16,27,46,.25);transition:left .15s}
+.chk input:checked{background:var(--teal)}
+.chk input:checked::after{left:15px}
+.chk input:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+.chk:has(input:checked){color:var(--ink);font-weight:600}
+.chk:has(input:not(:checked)){color:#8A9AB3}
 .legend{display:flex;gap:12px;font-size:11.5px;color:var(--sub2);flex-wrap:wrap}
 .legend span{display:flex;align-items:center;gap:5px}
 .legend i{width:14px;height:9px;border-radius:2px;display:inline-block}
@@ -272,9 +278,9 @@ textarea{width:100%;margin-top:4px;border:1px solid #C2CDDC;border-radius:6px;pa
     </div>
     <button type="button" class="pickchip hidden" id="pick-clear" aria-label="담당자 강조 해제"></button>
     <div class="filters">
-      <label class="chk star-chk"><input type="checkbox" id="star-only"> <span aria-hidden="true" style="color:#E08A00">★</span> 중요 작업 강조</label>
-      <label class="chk"><input type="checkbox" id="show-todo"> 할 일 포함</label>
-      <label class="chk"><input type="checkbox" id="show-done" checked> 완료 포함</label>
+      <label class="chk star-chk"><input type="checkbox" role="switch" id="star-only"> <span aria-hidden="true" style="color:#E08A00">★</span> 중요 작업 강조</label>
+      <label class="chk" title="켜면 기준 스프린트의 '할 일' 상태 작업도 보임"><input type="checkbox" role="switch" id="show-todo"> 할 일 보기</label>
+      <label class="chk" title="켜면 기준 스프린트에서 완료된 작업도 보임"><input type="checkbox" role="switch" id="show-done" checked> 완료 보기</label>
     </div>
     <div class="legend">
       <span><i style="background:#F3F6FB;border:1px solid #A9B8D0"></i>해야 할 일</span>
@@ -426,7 +432,7 @@ async function save(body){
 }
 
 // 활성 스프린트 기준: 활성 스프린트(PNB 보드)에 있는 작업 중 진행 중(기획~배포 대기)
-// + 할 일(할 일 포함 체크) + 완료(완료 포함 체크). 백로그는 어디에도 안 보임.
+// + 할 일('할 일 보기' 켬) + 완료('완료 보기' 켬). 백로그는 어디에도 안 보임.
 const PROG_GROUPS = new Set(['plan','design','dev','qa','deploy']);
 function tasksAll(){ return S.data.tasks.filter(t=>t.inActiveSprint && (PROG_GROUPS.has(t.group) || t.group==='done')); }
 function sprintTodos(){ return S.data.tasks.filter(t=>t.inActiveSprint && t.group==='todo'); }
@@ -701,7 +707,7 @@ function renderDetail(){
 // ── ? 도움말 ─────────────────────────────────────────
 const HELP = {
   board: `<h4>사용법</h4><ul>
-    <li><b>목록</b>: 제목 옆에 적힌 기준 스프린트(PNB 보드에서 지금 진행 중인 스프린트)에 있는 작업 중 기획~배포 대기 상태. '할 일 포함'·'완료 포함'으로 더 볼 수 있음. 백로그는 안 보임</li>
+    <li><b>목록</b>: 제목 옆에 적힌 기준 스프린트(PNB 보드에서 지금 진행 중인 스프린트)에 있는 작업 중 기획~배포 대기 상태. 툴바의 '할 일 보기'·'완료 보기' 스위치를 켜면(초록) 그 작업도 보임. 백로그는 안 보임</li>
     <li><b>박스</b>: 계획 주간(팀이 정한 기간). 색은 상태 — 해야 할 일 → 진행 중 → QA·배포 대기 → 최종 완료로 갈수록 진해짐. ◆는 배포 예정일·완료일</li>
     <li><b>기한 따라가기</b>: 지라에서 기한이 바뀌면 다음 동기화 때 박스 끝이 새 기한 주로 맞춰짐(시작 주는 그대로)</li>
     <li><b>박스 옮기기</b>: 박스를 끌면 기간 이동, 오른쪽 끝을 끌면 기간 늘리기·줄이기</li>
