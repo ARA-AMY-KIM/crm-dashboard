@@ -52,6 +52,13 @@ header .dot.err{background:#F87171}
 .sprlist{margin-top:4px;display:flex;flex-direction:column;gap:2px;color:var(--sub2)}
 header .count{font-size:12.5px;color:#C9D3E3;font-variant-numeric:tabular-nums}
 .seg{display:flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.search{display:flex;align-items:center;gap:6px;height:28px;padding:0 6px 0 9px;border:1px solid var(--line);border-radius:6px;background:#fff;color:#8A9AB3;width:220px;box-sizing:border-box}
+.search:focus-within{border-color:var(--teal);box-shadow:0 0 0 2px var(--ring)}
+.search.on{border-color:var(--teal);color:var(--teal)}
+.search input{flex:1;min-width:0;border:0;outline:0;background:transparent;font:inherit;font-size:12px;color:var(--ink);padding:0}
+.search input::-webkit-search-cancel-button{display:none}
+.search button{border:0;background:transparent;color:var(--sub);cursor:pointer;font-size:11px;padding:2px 4px;line-height:1}
+.search button:hover{color:var(--ink)}
 .seg button{height:28px;padding:0 12px;border:0;font-size:12px;cursor:pointer;background:#fff;color:var(--sub2)}
 .seg button+button{border-left:1px solid var(--line)}
 .seg button.on{background:var(--ink);color:#fff;font-weight:600}
@@ -78,7 +85,8 @@ main.board{background:#fff;border:1px solid var(--line);border-radius:8px;align-
 .grid{width:calc(var(--title) + var(--cols) * var(--wk));position:relative}
 .row{display:grid;grid-template-columns:var(--title) repeat(var(--cols),var(--wk));position:relative}
 .head{border-bottom:1px solid var(--line);background:var(--soft);position:sticky;top:var(--tbh,0px);z-index:25;border-radius:8px 8px 0 0}
-.head .c0{padding:6px 12px;font-size:11px;color:var(--sub);font-weight:600;align-self:end}
+.head .c0{padding:6px 12px;font-size:11px;color:var(--sub);font-weight:600;align-self:end;display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0}
+.head .c0 .legend{font-weight:400;font-size:11px;gap:10px;flex-wrap:nowrap;white-space:nowrap;overflow:hidden}
 .wk{padding:4px 6px;border-left:1px solid var(--line2);white-space:nowrap;display:flex;flex-direction:column;line-height:1.3}
 .wk.now{background:var(--teal-bg);color:var(--teal-d);box-shadow:inset 0 -2px 0 var(--teal)}
 .wk b{font-family:var(--mono);font-weight:700;font-size:11.5px}
@@ -91,6 +99,9 @@ main.board{background:#fff;border:1px solid var(--line);border-radius:8px;align-
 .trow.dim{opacity:.3}
 .trow.starhl{background:#FFFAEB}
 .trow.starhl.sel{background:#FFF4D9}
+.trow.msel{background:#EEF3FC;box-shadow:inset 3px 0 0 #2E5FC2}
+.trow.msel .handle{color:#2E5FC2}
+.multichip{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 6px 0 10px;border-radius:13px;background:#EEF3FC;border:1px solid #2E5FC2;color:#173E8C;font-size:12px;cursor:pointer}
 .trow.dragging{opacity:.4}
 .trow.over-top{box-shadow:inset 0 2px 0 var(--teal)}
 .trow.over-bot{box-shadow:inset 0 -2px 0 var(--teal)}
@@ -276,18 +287,17 @@ textarea{width:100%;margin-top:4px;border:1px solid #C2CDDC;border-radius:6px;pa
       <button type="button" data-view="group">그룹별</button>
       <button type="button" data-view="order">전체 보기</button>
     </div>
+    <div class="search">
+      <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="7" cy="7" r="5"/><path d="M11 11l3.5 3.5"/></svg>
+      <input id="q" type="search" placeholder="작업 이름 · 키 · 에픽 검색" aria-label="작업 검색" autocomplete="off">
+      <button type="button" id="q-clear" class="hidden" aria-label="검색 지우기">✕</button>
+    </div>
     <button type="button" class="pickchip hidden" id="pick-clear" aria-label="담당자 강조 해제"></button>
+    <button type="button" class="multichip hidden" id="multi-clear" aria-label="선택 해제"></button>
     <div class="filters">
       <label class="chk star-chk"><input type="checkbox" role="switch" id="star-only"> <span aria-hidden="true" style="color:#E08A00">★</span> 중요 작업 강조</label>
       <label class="chk" title="켜면 기준 스프린트의 '할 일' 상태 작업도 보임"><input type="checkbox" role="switch" id="show-todo"> 할 일 보기</label>
       <label class="chk" title="켜면 기준 스프린트에서 완료된 작업도 보임"><input type="checkbox" role="switch" id="show-done" checked> 완료 보기</label>
-    </div>
-    <div class="legend">
-      <span><i style="background:#F3F6FB;border:1px solid #A9B8D0"></i>해야 할 일</span>
-      <span><i style="background:#9DB7EB;border:1px solid #7C9DDD"></i>진행 중</span>
-      <span><i style="background:#4A72CC;border:1px solid #4A72CC"></i>QA·배포 대기</span>
-      <span><i style="background:#24396A;border:1px solid #24396A"></i>최종 완료</span>
-      <span><i style="width:7px;height:7px;background:#101B2E;transform:rotate(45deg)"></i>배포 예정일 / 완료일</span>
     </div>
     <button type="button" class="guide-btn" data-help="board"><span class="qmark">?</span> 사용법</button>
   </div>
@@ -350,6 +360,8 @@ const S = {
   showTodo: lsGet('pnbtl_showTodo','false') === 'true',
   starOnly: lsGet('pnbtl_starOnly','false') === 'true',
   focusCol: null,
+  q: '',
+  multi: new Set(), multiAnchor: null, // 전체 보기 여러 개 선택
   selected:null, picked:null, menuFor:null, preview:null,
 };
 function lsGet(k,d){ try{ const v=localStorage.getItem(k); return v===null?d:v; }catch(e){ return d; } }
@@ -436,10 +448,14 @@ async function save(body){
 const PROG_GROUPS = new Set(['plan','design','dev','qa','deploy']);
 function tasksAll(){ return S.data.tasks.filter(t=>t.inActiveSprint && (PROG_GROUPS.has(t.group) || t.group==='done')); }
 function sprintTodos(){ return S.data.tasks.filter(t=>t.inActiveSprint && t.group==='todo'); }
-function visibleTasks(){
+function baseTasks(){
   const list = tasksAll().filter(t=>S.showDone || t.group!=='done').concat(S.showTodo ? sprintTodos() : []);
   return list.sort((a,b)=>a.rank-b.rank);
 }
+// 검색어: 작업 이름·키·에픽 이름에 들어 있으면 남김(대소문자·띄어쓰기 무시)
+const norm=x=>String(x||'').toLowerCase().replace(/\s+/g,'');
+function matchQ(t){ const q=norm(S.q); return !q || norm(t.title).includes(q) || norm(t.key).includes(q) || norm(t.epicName).includes(q); }
+function visibleTasks(){ return S.q ? baseTasks().filter(matchQ) : baseTasks(); }
 function subsOf(key){ return S.data.subtasks.filter(s=>s.parent===key); }
 function planOf(t){ const p = S.preview && S.preview.key===t.key ? S.preview : {start:t.planStart, weeks:t.planWeeks}; const s=weekDiff(winMon(), parseD(p.start)); return { s, e:s+p.weeks, start:p.start, weeks:p.weeks }; }
 function fracOf(t){ const ss=subsOf(t.key).filter(s=>s.col!=='nope'); return { done: ss.filter(s=>s.col==='done').length, total: ss.length }; }
@@ -471,6 +487,11 @@ function renderToolbar(){
   $('show-done').checked = S.showDone;
   $('show-todo').checked = S.showTodo;
   $('star-only').checked = S.starOnly;
+  if(S.view!=='order' || S.q){ S.multi.clear(); S.multiAnchor=null; }
+  $('multi-clear').classList.toggle('hidden', !S.multi.size);
+  if(S.multi.size) $('multi-clear').innerHTML=`<b>${S.multi.size}개 선택</b> · 손잡이를 끌어 한꺼번에 이동 <span aria-hidden="true">✕</span>`;
+  $('q-clear').classList.toggle('hidden', !S.q);
+  document.querySelector('.search').classList.toggle('on', !!S.q);
   $('pick-clear').classList.toggle('hidden', !S.picked);
   if(S.picked) $('pick-clear').innerHTML = `<b>${esc(S.picked)}</b> 작업만 강조 중 <span aria-hidden="true">✕</span>`;
 }
@@ -479,18 +500,27 @@ function cellsHtml(){
   for(let k=0;k<VIS;k++){ const w=addWeeks(m0,k), now=+w===+THIS_MON, fc=S.focusCol===isoLocal(w); h+=`<div class="cell${now?' now':''}${fc?' fcol':''}" style="grid-column:${k+2}"></div>`; }
   return h;
 }
+// 상태 범례: 보드 머리글 안(박스 바로 위)에 둠
+const LEGEND=`<span class="legend">
+  <span><i style="background:#F3F6FB;border:1px solid #A9B8D0"></i>해야 할 일</span>
+  <span><i style="background:#9DB7EB;border:1px solid #7C9DDD"></i>진행 중</span>
+  <span><i style="background:#4A72CC;border:1px solid #4A72CC"></i>QA·배포 대기</span>
+  <span><i style="background:#24396A;border:1px solid #24396A"></i>최종 완료</span>
+  <span><i style="width:7px;height:7px;background:#101B2E;transform:rotate(45deg)"></i>배포 예정일·완료일</span>
+</span>`;
 function renderBoard(){
   const m0=winMon();
-  let hh='<div class="c0">순번 · 작업 · 그룹 · 하위 작업</div>';
+  let hh=`<div class="c0"><span>순번 · 작업 · 그룹 · 하위 작업</span>${LEGEND}</div>`;
   for(let k=0;k<VIS;k++){ const mon=addWeeks(m0,k), fri=new Date(mon); fri.setDate(fri.getDate()+4); const now=+mon===+THIS_MON;
     const fc=S.focusCol===isoLocal(mon);
     hh+=`<div class="wk${now?' now':''}${fc?' fcol':''}" data-week="${isoLocal(mon)}" title="${now?'이번 주 · ':''}누르면 이 주 열 강조"><b>${wLabel(mon)}${now?' ●':''}</b><small>${md(mon)}–${md(fri)}</small></div>`; }
   $('weekhead').innerHTML=hh;
 
-  const vis=visibleTasks();
-  const rankNo=new Map(vis.map((t,i)=>[t.key,i+1]));
+  const vis=visibleTasks(), base=baseTasks();
+  const rankNo=new Map(base.map((t,i)=>[t.key,i+1]));
+  const inGroupNo=new Map(); { const c=new Map(); base.forEach(t=>{ const g=gidOf(t.key)||'_none'; c.set(g,(c.get(g)||0)+1); inGroupNo.set(t.key,c.get(g)); }); }
   let html='';
-  if(!vis.length) html='<div class="empty-msg">표시할 작업이 없습니다.</div>';
+  if(!vis.length) html=`<div class="empty-msg">${S.q?`'${esc(S.q)}'에 맞는 작업이 없습니다.`:'표시할 작업이 없습니다.'}</div>`;
   else if(S.view!=='group') vis.forEach(t=>{ html+=taskRow(t, rankNo.get(t.key)); });
   else {
     const by=new Map();
@@ -501,8 +531,8 @@ function renderBoard(){
       const g=k==='_none'?null:groupById(k), color=g?g.color:'#8A9AB3', mem=by.get(k);
       let minS=1e9,maxE=-1e9; mem.forEach(t=>{ const p=planOf(t); minS=Math.min(minS,p.s); maxE=Math.max(maxE,p.e); });
       const bs=Math.max(minS,0), be=Math.min(maxE,VIS);
-      html+=`<div class="row ghead"${g?` data-ghead="${g.id}"`:''}><div class="lc">${g?`<span class="ghandle" draggable="true" data-ghandle="${g.id}" title="끌어서 그룹 순서 변경" aria-label="그룹 순서 변경"><svg width="8" height="12" viewBox="0 0 8 12" fill="currentColor" aria-hidden="true"><circle cx="2" cy="2" r="1.1"/><circle cx="6" cy="2" r="1.1"/><circle cx="2" cy="6" r="1.1"/><circle cx="6" cy="6" r="1.1"/><circle cx="2" cy="10" r="1.1"/><circle cx="6" cy="10" r="1.1"/></svg></span>`:'<span style="width:12px"></span>'}<span class="sw" style="background:${color}"></span><span class="gn">${esc(g?g.name:'그룹 없음')}</span>${g&&g.description?`<span class="gd" title="${esc(g.description)}">${esc(g.description)}</span>`:''}<span class="gc">작업 ${mem.length}</span>${g?`<button type="button" class="gedit" data-gedit="${g.id}" aria-label="그룹 이름·설명 수정">✎ 수정</button>`:''}</div>${cellsHtml()}${be>bs?`<div class="band" style="grid-column:${bs+2} / span ${be-bs};background:${color}55"></div>`:''}</div>`;
-      mem.forEach((t,i)=>{ html+=taskRow(t, i+1); });
+      html+=`<div class="row ghead"${g?` data-ghead="${g.id}"`:''}><div class="lc">${g&&!S.q?`<span class="ghandle" draggable="true" data-ghandle="${g.id}" title="끌어서 그룹 순서 변경" aria-label="그룹 순서 변경"><svg width="8" height="12" viewBox="0 0 8 12" fill="currentColor" aria-hidden="true"><circle cx="2" cy="2" r="1.1"/><circle cx="6" cy="2" r="1.1"/><circle cx="2" cy="6" r="1.1"/><circle cx="6" cy="6" r="1.1"/><circle cx="2" cy="10" r="1.1"/><circle cx="6" cy="10" r="1.1"/></svg></span>`:'<span style="width:12px"></span>'}<span class="sw" style="background:${color}"></span><span class="gn">${esc(g?g.name:'그룹 없음')}</span>${g&&g.description?`<span class="gd" title="${esc(g.description)}">${esc(g.description)}</span>`:''}<span class="gc">작업 ${mem.length}</span>${g?`<button type="button" class="gedit" data-gedit="${g.id}" aria-label="그룹 이름·설명 수정">✎ 수정</button>`:''}</div>${cellsHtml()}${be>bs?`<div class="band" style="grid-column:${bs+2} / span ${be-bs};background:${color}55"></div>`:''}</div>`;
+      mem.forEach(t=>{ html+=taskRow(t, inGroupNo.get(t.key)); });
     });
   }
   $('rows').innerHTML=html;
@@ -531,9 +561,10 @@ function taskRow(t, no){
   }
   const chip = g ? `<button type="button" class="gchip" data-menu="${t.key}" aria-label="그룹 ${esc(g.name)}, 변경" title="${esc(g.name+(g.description?' — '+g.description:''))}" style="color:${g.color};background:${g.color}1A;border:1px solid ${g.color}66">${esc(g.name)}</button>`
                  : `<button type="button" class="gchip empty" data-menu="${t.key}" aria-label="그룹 지정">+</button>`;
-  return `<div class="row trow${sel?' sel':''}${dim?' dim':''}${starHl?' starhl':''}" data-row="${t.key}">
+  const msel = S.multi.has(t.key);
+  return `<div class="row trow${sel?' sel':''}${dim?' dim':''}${starHl?' starhl':''}${msel?' msel':''}" data-row="${t.key}">
     <div class="lc">
-      <span class="handle" draggable="true" data-handle="${t.key}" title="${S.view==='group'?'끌어서 그룹 안 순서 변경':'끌어서 전체 순서 변경'}"><svg width="8" height="14" viewBox="0 0 8 14" fill="currentColor" aria-hidden="true"><circle cx="2" cy="2" r="1.2"/><circle cx="6" cy="2" r="1.2"/><circle cx="2" cy="7" r="1.2"/><circle cx="6" cy="7" r="1.2"/><circle cx="2" cy="12" r="1.2"/><circle cx="6" cy="12" r="1.2"/></svg></span>
+      <span class="handle${S.q?' off':''}" ${S.q?'':'draggable="true"'} data-handle="${t.key}" title="${S.q?'':S.view==='group'?'끌어서 그룹 안 순서 변경':'끌어서 전체 순서 변경 · Ctrl(⌘)+클릭으로 여러 개 선택, Shift+클릭으로 범위 선택'}"><svg width="8" height="14" viewBox="0 0 8 14" fill="currentColor" aria-hidden="true"><circle cx="2" cy="2" r="1.2"/><circle cx="6" cy="2" r="1.2"/><circle cx="2" cy="7" r="1.2"/><circle cx="6" cy="7" r="1.2"/><circle cx="2" cy="12" r="1.2"/><circle cx="6" cy="12" r="1.2"/></svg></span>
       <span class="rank">${no}</span>
       <button type="button" class="star" data-star="${t.key}" aria-label="중요 표시" title="중요 표시" aria-pressed="${starOn}"><svg width="14" height="14" viewBox="0 0 24 24" fill="${starOn?'#E08A00':'none'}" stroke="${starOn?'#B86E00':'#A3B0C2'}" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg></button>
       <button type="button" class="ttl" data-select="${t.key}"><span class="k">${t.key}</span><span class="t" title="${esc(t.title)}">${esc(t.title)}</span>${t.memos.length?'<svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="#4F6283" stroke-width="1.4" style="flex-shrink:0" role="img" aria-label="메모 있음"><path d="M2 2.5h8v5.5H5L3 10V8H2z"/></svg>':''}</button>
@@ -713,10 +744,12 @@ const HELP = {
     <li><b>박스 옮기기</b>: 박스를 끌면 기간 이동, 오른쪽 끝을 끌면 기간 늘리기·줄이기</li>
     <li><b>그룹별 보기</b>: 번호는 그룹 안 순서. 그룹 이름 앞 ⋮⋮로 그룹 순서를, 작업 앞 ⋮⋮로 그룹 안 순서를 바꿈</li>
     <li><b>전체 보기</b>: 번호는 그룹과 상관없는 전체 순서. 작업 앞 ⋮⋮로 자유롭게 바꿈(그룹은 뒤여도 급한 작업을 앞으로)</li>
+    <li><b>여러 개 옮기기</b>(전체 보기): ⋮⋮를 Ctrl(Mac은 ⌘)+클릭해 하나씩, Shift+클릭해 범위로 선택 → 선택한 것 중 하나를 끌면 원래 순서대로 한꺼번에 이동. Esc·빈 곳 클릭·칩 ✕로 해제</li>
     <li>옆 창의 순번 칸에 숫자를 넣고 Enter를 누르면 지금 보기 기준 그 자리로 이동</li>
     <li><b>왼쪽 끝 'W46까지'</b>: 계획 주간이 화면에 보이는 주보다 앞에서 끝나 박스가 안 보이는 작업. 누르면 옆 창에서 '이번 주로 옮기기'</li>
     <li><b>☆</b> 중요 표시('★ 중요 작업 강조'를 켜면 별표 작업 줄이 노랗게) · <b>그룹 칩</b>으로 그룹 지정 · 그룹별 보기에서 ✎로 그룹 설명 작성</li>
     <li><b>박스 오른쪽 끝 점선</b>: 계획 주간이 지났는데 아직 미완료</li>
+    <li><b>검색</b>: 작업 이름·키(PNB-1234)·에픽 이름으로 목록을 줄임. 번호는 원래 순번 그대로, 검색 중에는 순서 끌기 불가. ✕나 Esc로 지움</li>
     <li><b>강조</b>: 행 빈 곳을 누르면 그 행, 주 머리글을 누르면 그 주 열이 강조. 부하 표에서 담당자를 누르면 그 사람 작업만 진하게(툴바 칩 ✕나 Esc로 해제)</li>
     <li><b>지라 값</b>(제목·상태·담당·날짜·스프린트)은 읽기만 하고, <b>팀 계획 값</b>(순번·별·계획 주간·그룹·메모)은 이 화면에만 저장되고 지라에 반영되지 않음</li>
   </ul>`,
@@ -765,6 +798,9 @@ document.querySelectorAll('.seg [data-view]').forEach(b=>{ b.onclick=()=>{ S.vie
 // 화면 폭이 바뀌면 주간 열 수 다시 계산 (지난주 1 + 이번 주 1 + 미래 주)
 if(window.ResizeObserver) new ResizeObserver(()=>{ if(S.data && computeVis()){ renderToolbar(); renderBoard(); } }).observe(document.querySelector('.leftcol'));
 $('show-done').onchange=e=>{ S.showDone=e.target.checked; lsSet('pnbtl_showDone', String(S.showDone)); render(); };
+$('q').addEventListener('input', e=>{ S.q=e.target.value.trim(); render(); });
+$('q').addEventListener('keydown', e=>{ if(e.key==='Escape'){ e.stopPropagation(); e.target.value=''; S.q=''; render(); } });
+$('q-clear').onclick=()=>{ $('q').value=''; S.q=''; render(); $('q').focus(); };
 $('star-only').onchange=e=>{ S.starOnly=e.target.checked; lsSet('pnbtl_starOnly', String(S.starOnly)); render(); };
 $('show-todo').onchange=e=>{ S.showTodo=e.target.checked; lsSet('pnbtl_showTodo', String(S.showTodo)); render(); };
 $('sync-btn').onclick=async e=>{
@@ -783,10 +819,24 @@ grid.addEventListener('click', async e=>{
   const el=e.target.closest('[data-star],[data-select],[data-menu],[data-pick],#new-group-btn,[data-bar],.handle');
   if(!el){
     const row=e.target.closest('[data-row]');
+    if(S.multi.size && !justDragged){ S.multi.clear(); S.multiAnchor=null; render(); return; }
     if(row && !e.target.closest('#menu,#hover')){ if(justDragged){ justDragged=false; return; } S.focusRow = S.focusRow===row.dataset.row ? null : row.dataset.row; renderBoard(); }
     return;
   }
-  if(el.classList.contains('handle')) return;
+  if(el.classList.contains('handle')){
+    if(S.view==='order' && !S.q && (e.ctrlKey||e.metaKey||e.shiftKey)){
+      const key=el.dataset.handle, vis=visibleTasks().map(t=>t.key);
+      if(e.shiftKey && S.multiAnchor && vis.includes(S.multiAnchor)){
+        const a=vis.indexOf(S.multiAnchor), b=vis.indexOf(key);
+        vis.slice(Math.min(a,b), Math.max(a,b)+1).forEach(k=>S.multi.add(k));
+      } else {
+        if(S.multi.has(key)) S.multi.delete(key); else S.multi.add(key);
+        S.multiAnchor=key;
+      }
+      render();
+    }
+    return;
+  }
   if(el.dataset.star){ const t=S.data.tasks.find(x=>x.key===el.dataset.star); t.starred=!t.starred; render(); save({action:'star',key:t.key,starred:t.starred}).catch(()=>{}); }
   else if(el.dataset.select || el.dataset.bar){ if(justDragged){ justDragged=false; return; } S.selected=el.dataset.select||el.dataset.bar; S.focusRow=S.selected; hideHover(); render(); }
   else if(el.dataset.menu){ const k=el.dataset.menu; if(S.menuFor===k) closeMenu(); else openMenu(k); }
@@ -849,21 +899,40 @@ function rankNear(fromKey, targetKey, after){
 }
 // 순번을 매기는 목록: 그룹별 보기면 같은 그룹의 보이는 작업, 전체 보기면 보이는 작업 전체
 function orderList(key){
-  const vis=visibleTasks();
+  const vis=baseTasks();
   return S.view==='group' ? vis.filter(t=>gidOf(t.key)===gidOf(key)) : vis;
 }
 let rowDrag=null;
+function isMultiDrag(){ return S.view==='order' && S.multi.size>1 && S.multi.has(rowDrag); }
+// 여러 작업을 target 앞(위로 옮길 때)이나 뒤(아래로 옮길 때)에 원래 순서대로 끼워 넣음
+function moveBlock(keys, targetKey){
+  if(keys.includes(targetKey)){ render(); return; }
+  const vis=visibleTasks().map(t=>t.key);
+  const moving=S.data.tasks.filter(t=>keys.includes(t.key)).sort((a,b)=>a.rank-b.rank);
+  const down = vis.indexOf(moving[0].key) < vis.indexOf(targetKey);
+  const rest=S.data.tasks.filter(t=>!keys.includes(t.key)).sort((a,b)=>a.rank-b.rank);
+  const ti=rest.findIndex(t=>t.key===targetKey);
+  const b = down ? rest[ti] : rest[ti-1], a = down ? rest[ti+1] : rest[ti];
+  const n=moving.length, items=[];
+  moving.forEach((t,i)=>{
+    const r = b && a ? b.rank+(a.rank-b.rank)*(i+1)/(n+1) : b ? b.rank+1000*(i+1) : a.rank-1000*(n-i);
+    t.rank=r; items.push({key:t.key, rank:r});
+  });
+  render();
+  save({action:'ranks', items}).catch(()=>{});
+}
 grid.addEventListener('dragstart', e=>{
   const h=e.target.closest('[data-handle]'); if(!h){ return; }
   rowDrag=h.dataset.handle; hideHover(); closeMenu();
   try{ e.dataTransfer.effectAllowed='move'; e.dataTransfer.setData('text/plain', rowDrag); }catch(x){}
-  h.closest('[data-row]').classList.add('dragging');
+  if(isMultiDrag()) S.multi.forEach(k=>grid.querySelector(`[data-row="${k}"]`)?.classList.add('dragging'));
+  else h.closest('[data-row]').classList.add('dragging');
 });
 function clearOver(){ grid.querySelectorAll('.over-top,.over-bot').forEach(r=>r.classList.remove('over-top','over-bot')); }
 grid.addEventListener('dragover', e=>{
   if(!rowDrag) return; const row=e.target.closest('[data-row]'); if(!row) return;
   e.preventDefault(); clearOver();
-  if(row.dataset.row===rowDrag) return;
+  if(row.dataset.row===rowDrag || (isMultiDrag() && S.multi.has(row.dataset.row))) return;
   if(S.view==='group' && !sameGroup(rowDrag, row.dataset.row)){ e.dataTransfer.dropEffect='none'; return; }
   const all=visibleTasks().map(t=>t.key);
   row.classList.add(all.indexOf(rowDrag) < all.indexOf(row.dataset.row) ? 'over-bot' : 'over-top');
@@ -872,6 +941,7 @@ grid.addEventListener('drop', e=>{
   if(!rowDrag) return; e.preventDefault();
   const row=e.target.closest('[data-row]'); const from=rowDrag; rowDrag=null; clearOver();
   if(!row || row.dataset.row===from || (S.view==='group' && !sameGroup(from, row.dataset.row))){ render(); return; }
+  if(S.multi.size>1 && S.multi.has(from) && S.view==='order'){ moveBlock([...S.multi], row.dataset.row); return; }
   const vis=visibleTasks().map(t=>t.key);
   const down = vis.indexOf(from) < vis.indexOf(row.dataset.row);
   const r=rankNear(from, row.dataset.row, down);
@@ -931,6 +1001,8 @@ grid.addEventListener('dragend', ()=>{ grpDrag=null; clearOver(); grid.querySele
 $('weekhead').addEventListener('click', e=>{ const w=e.target.closest('[data-week]'); if(!w) return; S.focusCol = S.focusCol===w.dataset.week ? null : w.dataset.week; renderBoard(); });
 $('arch-pager').addEventListener('click', e=>{ const b=e.target.closest('[data-apage]'); if(!b) return; S.archPage=(S.archPage||0)+Number(b.dataset.apage); renderArchive(); });
 $('pick-clear').onclick=()=>{ S.picked=null; render(); };
+$('multi-clear').onclick=()=>{ S.multi.clear(); S.multiAnchor=null; render(); };
+document.addEventListener('keydown', e=>{ if(e.key==='Escape' && S.multi.size && !e.target.closest('input,textarea')){ S.multi.clear(); S.multiAnchor=null; render(); } });
 document.addEventListener('keydown', e=>{ if(e.key==='Escape' && S.picked && !e.target.closest('input,textarea')){ S.picked=null; render(); } });
 $('load').addEventListener('click', e=>{ const b=e.target.closest('[data-pickwho]'); if(!b) return; const n=b.dataset.pickwho; S.picked = S.picked===n?null:n; render(); });
 // 순번 입력: 숫자를 넣고 Enter(또는 칸을 벗어나면) 그 위치로 이동
