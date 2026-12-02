@@ -111,6 +111,17 @@ async function act(body) {
     await core.sbPatch(`task_plan?task_key=eq.${body.key}`, { plan_start: body.start, plan_weeks: weeks });
     return {};
   }
+  if (a === "ranks") {
+    // 그룹 순서 변경 등으로 여러 작업 순번을 한 번에 다시 매길 때
+    const items = Array.isArray(body.items) ? body.items.slice(0, 1000) : [];
+    for (const it of items) {
+      if (!KEY_RE.test(it.key || "") || !Number.isFinite(Number(it.rank))) throw Object.assign(new Error("순번 값 오류"), { status: 400 });
+    }
+    for (let i = 0; i < items.length; i += 10) {
+      await Promise.all(items.slice(i, i + 10).map((it) => core.sbPatch(`task_plan?task_key=eq.${it.key}`, { rank: Number(it.rank) })));
+    }
+    return { updated: items.length };
+  }
   if (a === "rank") {
     await liveTask(body.key);
     const r = Number(body.rank);
