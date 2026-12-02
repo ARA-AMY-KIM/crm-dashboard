@@ -83,6 +83,8 @@ main.board{background:#fff;border:1px solid var(--line);border-radius:8px;align-
 .trow{height:32px;border-bottom:1px solid var(--line3)}
 .trow.sel{background:#F4FAF8;box-shadow:inset 3px 0 0 var(--teal)}
 .trow.dim{opacity:.3}
+.trow.starhl{background:#FFFAEB}
+.trow.starhl.sel{background:#FFF4D9}
 .trow.dragging{opacity:.4}
 .trow.over-top{box-shadow:inset 0 2px 0 var(--teal)}
 .trow.over-bot{box-shadow:inset 0 -2px 0 var(--teal)}
@@ -270,6 +272,7 @@ textarea{width:100%;margin-top:4px;border:1px solid #C2CDDC;border-radius:6px;pa
     </div>
     <button type="button" class="pickchip hidden" id="pick-clear" aria-label="담당자 강조 해제"></button>
     <div class="filters">
+      <label class="chk star-chk"><input type="checkbox" id="star-only"> <span aria-hidden="true" style="color:#E08A00">★</span> 중요 작업 강조</label>
       <label class="chk"><input type="checkbox" id="show-todo"> 할 일 포함</label>
       <label class="chk"><input type="checkbox" id="show-done" checked> 완료 포함</label>
     </div>
@@ -339,6 +342,7 @@ const S = {
   data:null, view: lsGet('pnbtl_view','group')==='order' ? 'order' : 'group',
   showDone: lsGet('pnbtl_showDone','true') !== 'false',
   showTodo: lsGet('pnbtl_showTodo','false') === 'true',
+  starOnly: lsGet('pnbtl_starOnly','false') === 'true',
   focusCol: null,
   selected:null, picked:null, menuFor:null, preview:null,
 };
@@ -460,6 +464,7 @@ function renderToolbar(){
   document.querySelectorAll('.seg [data-view]').forEach(b=>b.classList.toggle('on', b.dataset.view===S.view));
   $('show-done').checked = S.showDone;
   $('show-todo').checked = S.showTodo;
+  $('star-only').checked = S.starOnly;
   $('pick-clear').classList.toggle('hidden', !S.picked);
   if(S.picked) $('pick-clear').innerHTML = `<b>${esc(S.picked)}</b> 작업만 강조 중 <span aria-hidden="true">✕</span>`;
 }
@@ -501,11 +506,12 @@ function renderBoard(){
 function taskRow(t, no){
   const p=planOf(t), c=BAR[t.bar], g=t.groupId?groupById(t.groupId):null, fr=fracOf(t), dep=deployOf(t);
   const sel=S.selected===t.key || S.focusRow===t.key;
-  const dim = S.picked && !subsOf(t.key).some(s=>s.who===S.picked && s.col!=='done' && s.col!=='nope');
+  const dim = (S.picked && !subsOf(t.key).some(s=>s.who===S.picked && s.col!=='done' && s.col!=='nope'));
+  const starHl = S.starOnly && t.starred;
   const vs=Math.max(p.s,0), ve=Math.min(p.e,VIS), on=ve>vs, cutL=p.s<0, cutR=p.e>VIS;
   const starOn=t.starred;
   let bar='', mark='';
-  if(!on && p.e<=0) bar=`<button type="button" class="past" data-select="${t.key}" title="계획 주간 ${wLabel(parseD(p.start))}${p.weeks>1?'–'+wLabel(addWeeks(parseD(p.start),p.weeks-1)):''}이 화면보다 앞이라 박스가 안 보임. 눌러서 확인"><i style="background:${c.bg};border-color:${c.bd}"></i><span>${wLabel(addWeeks(parseD(p.start),p.weeks-1))}까지</span></button>`;
+  if(!on && p.e<=0) bar=`<button type="button" class="past" data-select="${t.key}" title="계획 주간 ${wLabel(parseD(p.start))}${p.weeks>1?'–'+wLabel(addWeeks(parseD(p.start),p.weeks-1)):''}이 화면보다 앞이라 박스가 안 보임. 눌러서 옆 창에서 '이번 주로 옮기기'"><i style="background:${c.bg};border-color:${c.bd}"></i><span>${wLabel(addWeeks(parseD(p.start),p.weeks-1))}까지</span></button>`;
   if(on){
     const rad=`${cutL?0:4}px ${cutR?0:4}px ${cutR?0:4}px ${cutL?0:4}px`;
     const label=`${t.title}, ${wLabel(parseD(p.start))}부터 ${p.weeks}주, 상태 ${t.status}`;
@@ -519,11 +525,11 @@ function taskRow(t, no){
   }
   const chip = g ? `<button type="button" class="gchip" data-menu="${t.key}" aria-label="그룹 ${esc(g.name)}, 변경" title="${esc(g.name+(g.description?' — '+g.description:''))}" style="color:${g.color};background:${g.color}1A;border:1px solid ${g.color}66">${esc(g.name)}</button>`
                  : `<button type="button" class="gchip empty" data-menu="${t.key}" aria-label="그룹 지정">+</button>`;
-  return `<div class="row trow${sel?' sel':''}${dim?' dim':''}" data-row="${t.key}">
+  return `<div class="row trow${sel?' sel':''}${dim?' dim':''}${starHl?' starhl':''}" data-row="${t.key}">
     <div class="lc">
       <span class="handle" draggable="true" data-handle="${t.key}" title="${S.view==='group'?'끌어서 그룹 안 순서 변경':'끌어서 전체 순서 변경'}"><svg width="8" height="14" viewBox="0 0 8 14" fill="currentColor" aria-hidden="true"><circle cx="2" cy="2" r="1.2"/><circle cx="6" cy="2" r="1.2"/><circle cx="2" cy="7" r="1.2"/><circle cx="6" cy="7" r="1.2"/><circle cx="2" cy="12" r="1.2"/><circle cx="6" cy="12" r="1.2"/></svg></span>
       <span class="rank">${no}</span>
-      <button type="button" class="star" data-star="${t.key}" aria-label="이번 주 집중 표시" aria-pressed="${starOn}"><svg width="14" height="14" viewBox="0 0 24 24" fill="${starOn?'#E08A00':'none'}" stroke="${starOn?'#B86E00':'#A3B0C2'}" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg></button>
+      <button type="button" class="star" data-star="${t.key}" aria-label="중요 표시" title="중요 표시" aria-pressed="${starOn}"><svg width="14" height="14" viewBox="0 0 24 24" fill="${starOn?'#E08A00':'none'}" stroke="${starOn?'#B86E00':'#A3B0C2'}" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg></button>
       <button type="button" class="ttl" data-select="${t.key}"><span class="k">${t.key}</span><span class="t" title="${esc(t.title)}">${esc(t.title)}</span>${t.memos.length?'<svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="#4F6283" stroke-width="1.4" style="flex-shrink:0" role="img" aria-label="메모 있음"><path d="M2 2.5h8v5.5H5L3 10V8H2z"/></svg>':''}</button>
       ${t.isNew?'<span class="badge new">신규</span>':''}
       ${chip}
@@ -681,7 +687,7 @@ function renderDetail(){
     <div class="sec tool">
       <div class="sec-h">팀 계획</div>
       <div class="kv">
-        <span class="l">계획 주간</span><span class="tool">${plan}</span>
+        <span class="l">계획 주간</span><span class="tool">${plan}${+addWeeks(ps,t.planWeeks)<=+THIS_MON?` <button type="button" class="nb" id="plan-now" style="margin-left:6px;height:24px;font-size:11.5px">이번 주로 옮기기</button>`:''}</span>
       </div>
       <h3 style="margin:12px 0 6px;font-size:12.5px">메모</h3>
       ${t.memos.map(m=>`<div class="memo"><span class="at">${mdS(m.created_at)}</span><button type="button" class="del" data-delmemo="${m.id}" aria-label="메모 삭제">삭제</button><div class="b">${esc(m.body)}</div></div>`).join('')}
@@ -695,16 +701,17 @@ function renderDetail(){
 // ── ? 도움말 ─────────────────────────────────────────
 const HELP = {
   board: `<h4>사용법</h4><ul>
-    <li><b>목록</b>: PNB 보드의 지금 진행 중인 스프린트(기준 스프린트)에 있는 작업 중 기획~배포 대기 상태. '할 일 포함'·'완료 포함'으로 더 볼 수 있음. 백로그는 안 보임</li>
-    <li><b>박스</b>: 계획 주간(팀이 정한 기간). 색은 상태(범례 참고), ◆는 배포 예정일·완료일</li>
+    <li><b>목록</b>: 제목 옆에 적힌 기준 스프린트(PNB 보드에서 지금 진행 중인 스프린트)에 있는 작업 중 기획~배포 대기 상태. '할 일 포함'·'완료 포함'으로 더 볼 수 있음. 백로그는 안 보임</li>
+    <li><b>박스</b>: 계획 주간(팀이 정한 기간). 색은 상태 — 해야 할 일 → 진행 중 → QA·배포 대기 → 최종 완료로 갈수록 진해짐. ◆는 배포 예정일·완료일</li>
+    <li><b>기한 따라가기</b>: 지라에서 기한이 바뀌면 다음 동기화 때 박스 끝이 새 기한 주로 맞춰짐(시작 주는 그대로)</li>
     <li><b>박스 옮기기</b>: 박스를 끌면 기간 이동, 오른쪽 끝을 끌면 기간 늘리기·줄이기</li>
     <li><b>그룹별 보기</b>: 번호는 그룹 안 순서. 그룹 이름 앞 ⋮⋮로 그룹 순서를, 작업 앞 ⋮⋮로 그룹 안 순서를 바꿈</li>
     <li><b>전체 보기</b>: 번호는 그룹과 상관없는 전체 순서. 작업 앞 ⋮⋮로 자유롭게 바꿈(그룹은 뒤여도 급한 작업을 앞으로)</li>
     <li>옆 창의 순번 칸에 숫자를 넣고 Enter를 누르면 지금 보기 기준 그 자리로 이동</li>
-    <li><b>왼쪽 끝 'W46까지'</b>: 계획 주간이 화면에 보이는 주보다 앞에서 끝나 박스가 안 보이는 작업</li>
-    <li><b>☆</b> 이번 주 집중 · <b>그룹 칩</b>으로 그룹 지정 · 그룹별 보기에서 ✎로 그룹 설명 작성</li>
+    <li><b>왼쪽 끝 'W46까지'</b>: 계획 주간이 화면에 보이는 주보다 앞에서 끝나 박스가 안 보이는 작업. 누르면 옆 창에서 '이번 주로 옮기기'</li>
+    <li><b>☆</b> 중요 표시('★ 중요 작업 강조'를 켜면 별표 작업 줄이 노랗게) · <b>그룹 칩</b>으로 그룹 지정 · 그룹별 보기에서 ✎로 그룹 설명 작성</li>
     <li><b>박스 오른쪽 끝 점선</b>: 계획 주간이 지났는데 아직 미완료</li>
-    <li><b>강조</b>: 행 빈 곳을 누르면 그 행, 주 머리글을 누르면 그 주 열이 강조</li>
+    <li><b>강조</b>: 행 빈 곳을 누르면 그 행, 주 머리글을 누르면 그 주 열이 강조. 부하 표에서 담당자를 누르면 그 사람 작업만 진하게(툴바 칩 ✕나 Esc로 해제)</li>
     <li><b>지라 값</b>(제목·상태·담당·날짜·스프린트)은 읽기만 하고, <b>팀 계획 값</b>(순번·별·계획 주간·그룹·메모)은 이 화면에만 저장되고 지라에 반영되지 않음</li>
   </ul>`,
   load: `<h4>하위 작업 담당자별 부하</h4><ul>
@@ -712,18 +719,21 @@ const HELP = {
     <li><b>막대</b>는 진행 중인 하위 작업 수 = 지금 손대고 있는 일</li>
     <li><b>할 일</b>은 곧 할 일, <b>완료·이슈 아님</b>은 참고용 숫자</li>
     <li>완료는 최종 완료·작업 완료·기획 완료·QA완료 등 완료 상태 전부</li>
-    <li>이름을 누르면 그 사람이 맡은 작업만 진하게 보임</li>
+    <li>이름을 누르면 그 사람이 맡은 작업만 진하게 보임 · 툴바의 '○○ 작업만 강조 중 ✕'나 Esc로 해제</li>
   </ul>`,
   arch: `<h4>이슈 아님 보관함</h4><ul>
-    <li>지라 상태가 이슈 아님·보류·작업 중지로 바뀌어 타임라인에서 빠진 작업</li>
+    <li>지라 상태가 이슈 아님·보류·작업 중지로 바뀌어 목록에서 빠진 작업</li>
     <li>날짜는 보관함으로 옮겨진 날</li>
-    <li>상태가 다시 바뀌면 순번·그룹·메모를 그대로 갖고 타임라인으로 돌아옴</li>
+    <li>상태가 다시 바뀌면 순번·그룹·메모를 그대로 갖고 목록으로 돌아옴</li>
     <li>지라에서 삭제된 작업은 여기에도 안 보임 · 누르면 지라 새 탭</li>
   </ul>`,
   detail: `<h4>옆 창 보는 법</h4><ul>
     <li><b>지라 정보</b>: 지라 값 그대로(에픽을 누르면 지라 새 탭). 여기서는 못 고치고 지라에서 바꿔야 함</li>
+    <li><b>스프린트</b>: 지금 스프린트만 보이고, 이월돼 온 스프린트는 '지난 스프린트 N개'를 누르면 펼쳐짐</li>
     <li><b>팀 계획</b>: 계획 주간·메모·순번. 이 화면에만 저장되고 지라에는 반영 안 됨</li>
-    <li>계획 주간은 보드에서 박스를 끌어 바꿈 · 하위 작업을 누르면 지라 새 탭</li>
+    <li><b>순번</b>: 숫자를 넣고 Enter → 지금 보기 기준(그룹별이면 그룹 안, 전체 보기면 전체) 그 자리로 이동</li>
+    <li>계획 주간은 보드에서 박스를 끌어 바꿈. 계획이 이번 주 전에 끝났으면 '이번 주로 옮기기' 버튼이 보임</li>
+    <li>하위 작업을 누르면 지라 새 탭</li>
   </ul>`,
 };
 function helpBtn(id){ return `<button type="button" class="help" data-help="${id}" aria-label="도움말">?</button>`; }
@@ -749,6 +759,7 @@ document.querySelectorAll('.seg [data-view]').forEach(b=>{ b.onclick=()=>{ S.vie
 // 화면 폭이 바뀌면 주간 열 수 다시 계산 (지난주 1 + 이번 주 1 + 미래 주)
 if(window.ResizeObserver) new ResizeObserver(()=>{ if(S.data && computeVis()){ renderToolbar(); renderBoard(); } }).observe(document.querySelector('.leftcol'));
 $('show-done').onchange=e=>{ S.showDone=e.target.checked; lsSet('pnbtl_showDone', String(S.showDone)); render(); };
+$('star-only').onchange=e=>{ S.starOnly=e.target.checked; lsSet('pnbtl_starOnly', String(S.starOnly)); render(); };
 $('show-todo').onchange=e=>{ S.showTodo=e.target.checked; lsSet('pnbtl_showTodo', String(S.showTodo)); render(); };
 $('sync-btn').onclick=async e=>{
   const b=e.currentTarget; b.disabled=true; b.textContent='동기화 중…';
@@ -929,6 +940,13 @@ function moveToPosition(key, pos){
 }
 $('detail').addEventListener('keydown', e=>{ if(e.target.id==='rank-input' && e.key==='Enter'){ e.preventDefault(); moveToPosition(S.selected, parseInt(e.target.value,10)||1); } });
 $('detail').addEventListener('change', e=>{ if(e.target.id==='rank-input') moveToPosition(S.selected, parseInt(e.target.value,10)||1); });
+$('detail').addEventListener('click', e=>{
+  if(!e.target.closest('#plan-now')) return;
+  // 기간 길이는 그대로 두고 이번 주부터 시작하게 옮김
+  const t=S.data.tasks.find(x=>x.key===S.selected); if(!t) return;
+  t.planStart=isoLocal(THIS_MON); render();
+  save({action:'plan',key:t.key,start:t.planStart,weeks:t.planWeeks}).catch(()=>{});
+});
 $('detail').addEventListener('click', async e=>{
   if(e.target.closest('#close-detail')){ S.selected=null; S.focusRow=null; render(); return; }
   const del=e.target.closest('[data-delmemo]');
