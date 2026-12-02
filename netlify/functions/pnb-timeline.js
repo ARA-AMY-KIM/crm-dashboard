@@ -40,6 +40,13 @@ function sprintText(sprints) {
   const s = [...(pnb.length ? pnb : sprints)].sort((a, b) => (SPRINT_STATE_ORDER[a.state] ?? 3) - (SPRINT_STATE_ORDER[b.state] ?? 3) || (b.id || 0) - (a.id || 0))[0];
   return s.name || "";
 }
+// 상세 창용: 작업이 걸쳤던 스프린트 전부(진행 중 → 예정 → 지난 것 최신순)
+function sprintList(sprints) {
+  if (!Array.isArray(sprints)) return [];
+  return [...sprints]
+    .sort((a, b) => (SPRINT_STATE_ORDER[a.state] ?? 3) - (SPRINT_STATE_ORDER[b.state] ?? 3) || (b.id || 0) - (a.id || 0))
+    .map((x) => ({ name: x.name || "", state: x.state || "", pnb: x.boardId === PNB_BOARD_ID }));
+}
 
 async function board() {
   const [plans, subsRaw, groups, memos, runs, firstRun] = await Promise.all([
@@ -68,7 +75,7 @@ async function board() {
       bar: core.BAR_OF_GROUP[g], owner: j.assignee_name || "미배정",
       created: j.created_at ? j.created_at.slice(0, 10) : "", started: j.start_date || "",
       due: j.due_date || "", finalDone: j.final_done_date || "", resolved: j.resolved_at ? j.resolved_at.slice(0, 10) : "",
-      sprint: sprintText(j.sprints), epicKey: j.epic_key || "", epicName: j.epic_name || "",
+      sprint: sprintText(j.sprints), sprints: sprintList(j.sprints), epicKey: j.epic_key || "", epicName: j.epic_name || "",
       inActiveSprint: Array.isArray(j.sprints) && j.sprints.some((s) => s.state === "active" && s.boardId === PNB_BOARD_ID),
       planStart: p.plan_start, planWeeks: p.plan_weeks, rank: Number(p.rank), starred: p.starred, groupId: p.group_id,
       isNew: !!seedAt && new Date(p.first_seen_at).getTime() > seedAt && Date.now() - new Date(p.first_seen_at).getTime() < 7 * 86400000,
@@ -85,7 +92,7 @@ async function board() {
 
   return {
     tasks, subtasks, archive,
-    groups: groups.map((g) => ({ id: g.id, name: g.name, color: g.color, description: g.description || "" })),
+    groups: groups.map((g) => ({ id: g.id, name: g.name, color: g.color, description: g.description || "", sortOrder: g.sort_order ?? null })),
     lastSync: lastOk[0] ? lastOk[0].finished_at : null,
     lastRun: runs[0] ? { at: runs[0].started_at, error: runs[0].error, finished: !!runs[0].finished_at } : null,
     jiraBase: "https://ajnetworks.atlassian.net/browse/",
@@ -145,7 +152,18 @@ async function act(body) {
     if (!name) throw Object.assign(new Error("그룹 이름 없음"), { status: 400 });
     const [g] = await core.sbInsert("task_groups", { name, color }, true);
     if (body.key) { await liveTask(body.key); await core.sbPatch(`task_plan?task_key=eq.${body.key}`, { group_id: g.id }); }
-    return { group: { id: g.id, name: g.name, color: g.color, description: "" } };
+    return { group: { id: g.id, name: g.name, color: g.color, description: "", sortOrder: null } };
+  }
+  if (a === "groupOrder") {
+    // 그룹별 보기에서 그룹 순서를 끌어 바꿨을 때. 작업 순번(전체 순서)은 건드리지 않음
+    const items = Array.isArray(body.items) ? body.items.slice(0, 200) : [];
+    for (const it of items) {
+      if (!/^[0-9a-f-]{36}$/i.test(it.id || "") || !Number.isFinite(Number(it.order))) throw Object.assign(new Error("그룹 순서 값 오류"), { status: 400 });
+    }
+    for (let i = 0; i < items.length; i += 10) {
+      await Promise.all(items.slice(i, i + 10).map((it) => core.sbPatch(`task_groups?id=eq.${it.id}`, { sort_order: Number(it.order) })));
+    }
+    return {};
   }
   if (a === "updateGroup") {
     const id = String(body.id || "");

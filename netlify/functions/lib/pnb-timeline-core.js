@@ -218,6 +218,7 @@ async function runSync(mode) {
   const startedAt = new Date().toISOString();
   const [run] = await sbInsert("sync_runs", { mode, started_at: startedAt }, true);
   const stats = { fetched_count: 0, updated_count: 0, new_count: 0, gone_count: 0 };
+  const extra = {};
   try {
     let effective = mode;
     let sinceMin = null;
@@ -277,9 +278,10 @@ async function runSync(mode) {
     // 작업 → 하위 작업 유형 변경 감지용: 기존 kind
     const keysAll = rows.map((r) => r.key);
     const prevKind = new Map();
+    const prevDue = new Map(); // 기한 변경 감지용: 지난 동기화 때의 기한
     for (let i = 0; i < keysAll.length; i += 200) {
-      const part = await sbSelect(`jira_issues?select=key,kind&key=${inList(keysAll.slice(i, i + 200))}`);
-      part.forEach((p) => prevKind.set(p.key, p.kind));
+      const part = await sbSelect(`jira_issues?select=key,kind,due_date&key=${inList(keysAll.slice(i, i + 200))}`);
+      part.forEach((p) => { prevKind.set(p.key, p.kind); prevDue.set(p.key, p.due_date || null); });
     }
 
     try {
@@ -310,7 +312,7 @@ async function runSync(mode) {
     const plans = new Map();
     const taskKeys = taskRows.map((r) => r.key);
     for (let i = 0; i < taskKeys.length; i += 200) {
-      const part = await sbSelect(`task_plan?select=task_key,archived_at,archive_reason&task_key=${inList(taskKeys.slice(i, i + 200))}`);
+      const part = await sbSelect(`task_plan?select=task_key,plan_start,plan_weeks,archived_at,archive_reason&task_key=${inList(taskKeys.slice(i, i + 200))}`);
       part.forEach((p) => plans.set(p.task_key, p));
     }
 
@@ -333,6 +335,21 @@ async function runSync(mode) {
     if (inserts.length) await sbUpsert("task_plan", inserts, "task_key");
     stats.new_count = inserts.length;
     inserts.forEach((p) => plans.set(p.task_key, p));
+
+    // 지라 기한이 바뀌면 계획 박스 끝을 새 기한 주까지 맞춤(시작 주는 그대로, 기한이 시작보다 앞이면 그 주 1주)
+    let dueMoved = 0;
+    for (const r of taskRows) {
+      const p = plans.get(r.key);
+      if (!p || !p.plan_start || !prevKind.has(r.key) || !r.due_date) continue;
+      if (prevDue.get(r.key) === r.due_date) continue;
+      const dueMon = mondayOf(r.due_date);
+      const start = dueMon < p.plan_start ? dueMon : p.plan_start;
+      const weeks = Math.max(1, weeksBetween(start, dueMon) + 1);
+      if (start === p.plan_start && weeks === p.plan_weeks) continue;
+      await sbPatch(`task_plan?task_key=eq.${r.key}`, { plan_start: start, plan_weeks: weeks });
+      p.plan_start = start; p.plan_weeks = weeks; dueMoved++;
+    }
+    extra.due_moved = dueMoved; // sync_runs에는 컬럼이 없어 결과로만 돌려줌
 
     // 상태에 따른 보관 / 해제
     const doneCut = Date.now() - DONE_KEEP_DAYS * DAY;
@@ -364,7 +381,7 @@ async function runSync(mode) {
     await syncGroupArchive(nowIso);
 
     await sbPatch(`sync_runs?id=eq.${run.id}`, { ...stats, finished_at: new Date().toISOString() });
-    return { id: run.id, mode, effective, ...stats };
+    return { id: run.id, mode, effective, ...stats, ...extra };
   } catch (err) {
     await sbPatch(`sync_runs?id=eq.${run.id}`, { ...stats, finished_at: new Date().toISOString(), error: String(err.message || err).slice(0, 2000) }).catch(() => {});
     throw err;

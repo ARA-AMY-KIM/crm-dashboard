@@ -25,7 +25,7 @@ button{font-family:inherit;color:inherit}
 .hidden{display:none!important}
 
 header{background:var(--ink);color:#fff;padding:10px 24px;display:flex;flex-wrap:wrap;align-items:center;gap:10px 24px}
-header .brand{display:flex;align-items:baseline;gap:12px}
+header .brand{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 header .brand .tag{font-family:var(--mono);font-size:11px;letter-spacing:.16em;color:#A9B8D0}
 header .brand .name{font-size:16px;font-weight:700}
 header .sync{margin-left:auto;display:flex;align-items:center;gap:10px;font-size:12px;color:#A9B8D0}
@@ -39,8 +39,18 @@ header .dot.err{background:#F87171}
 .nav{display:flex;align-items:center;gap:4px}
 .nb{height:28px;min-width:28px;border:1px solid var(--line);background:#fff;border-radius:6px;cursor:pointer;color:var(--ink);padding:0 8px}
 .nb.strong{font-weight:600;padding:0 10px}
-.period{font-family:var(--mono);font-size:12px;color:var(--teal);font-weight:500}
-.count{font-size:12px;color:var(--sub)}
+.period{display:flex;align-items:center}
+.period .spr{display:inline-flex;align-items:center;height:24px;padding:0 10px;border-radius:6px;background:rgba(255,255,255,.14);color:#fff;font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}
+.period .none{font-size:12px;color:#A9B8D0}
+.sprs{display:flex;flex-wrap:wrap;gap:4px}
+.sprs span{display:inline-flex;align-items:center;height:20px;padding:0 7px;border-radius:4px;font-size:11px;border:1px solid var(--line);color:var(--sub);background:#fff}
+.sprs span.active{background:#173E8C;border-color:#173E8C;color:#fff;font-weight:600}
+.sprs span.future{border-color:#7C9DDD;color:#173E8C}
+.sprs span.closed{color:#8A9AB3}
+.sprpast{margin-top:4px;font-size:11px;color:var(--sub)}
+.sprpast summary{cursor:pointer;width:max-content}
+.sprlist{margin-top:4px;display:flex;flex-direction:column;gap:2px;color:var(--sub2)}
+header .count{font-size:12.5px;color:#C9D3E3;font-variant-numeric:tabular-nums}
 .seg{display:flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
 .seg button{height:28px;padding:0 12px;border:0;font-size:12px;cursor:pointer;background:#fff;color:var(--sub2)}
 .seg button+button{border-left:1px solid var(--line)}
@@ -85,11 +95,11 @@ main.board{background:#fff;border:1px solid var(--line);border-radius:8px;align-
 .ttl .k{font-family:var(--mono);font-size:10.5px;color:var(--sub);flex-shrink:0}
 .ttl .t{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .badge{flex-shrink:0;font-size:10.5px;font-weight:700;border-radius:4px;padding:0 5px;white-space:nowrap}
-.overdot{width:6px;height:6px;border-radius:50%;background:#D9A0A0;flex-shrink:0;cursor:help;align-self:center}
 .mark.over{color:#B45454}
 .bar.over{border-right:2px dashed #C98080}
-.past{grid-row:1;grid-column:2;align-self:center;justify-self:start;z-index:2;margin-left:4px;height:18px;padding:0 6px;border-radius:9px;border:1px dashed #C98080;background:#fff;color:#8A5A5A;font-size:10.5px;cursor:pointer;white-space:nowrap}
-.past:hover{background:#FBF1F1}
+.past{grid-row:1;grid-column:2;align-self:center;justify-self:start;z-index:2;display:flex;align-items:center;gap:5px;height:22px;padding:0 4px 0 0;border:0;background:transparent;color:var(--sub);font-size:11px;line-height:1;cursor:pointer;white-space:nowrap;font-variant-numeric:tabular-nums}
+.past i{display:block;width:8px;height:22px;box-sizing:border-box;border:1px solid;border-left:0;border-radius:0 4px 4px 0}
+.past:hover span{color:var(--ink);text-decoration:underline}
 .ghead .ghandle{width:14px;height:20px;display:flex;align-items:center;justify-content:center;color:#8A9AB3;cursor:grab;flex-shrink:0;margin-left:-2px}
 .ghead.over-top{box-shadow:inset 0 2px 0 var(--teal)}
 .ghead.over-bot{box-shadow:inset 0 -2px 0 var(--teal)}
@@ -244,7 +254,7 @@ textarea{width:100%;margin-top:4px;border:1px solid #C2CDDC;border-radius:6px;pa
 <div id="helppop" class="pop hidden" role="dialog" aria-label="도움말"></div>
 <div id="app" class="hidden">
   <header>
-    <div class="brand"><span class="name">PNB 스프린트 우선순위</span></div>
+    <div class="brand"><span class="name">PNB 스프린트 우선순위</span><span class="period" id="period"></span><span class="count" id="count"></span></div>
     <div class="sync">
       <span id="sync-dot" class="dot" aria-hidden="true"></span>
       <span id="sync-text">지라 동기화 —</span>
@@ -254,8 +264,6 @@ textarea{width:100%;margin-top:4px;border:1px solid #C2CDDC;border-radius:6px;pa
   </header>
 
   <div class="toolbar">
-    <span class="period" id="period"></span>
-    <span class="count" id="count"></span>
     <div class="seg">
       <button type="button" data-view="group">그룹별</button>
       <button type="button" data-view="order">전체 보기</button>
@@ -266,10 +274,10 @@ textarea{width:100%;margin-top:4px;border:1px solid #C2CDDC;border-radius:6px;pa
       <label class="chk"><input type="checkbox" id="show-done" checked> 완료 포함</label>
     </div>
     <div class="legend">
-      <span><i style="background:#F1F4F8;border:1px solid #8A9AB3"></i>해야 할 일</span>
-      <span><i style="background:#2E5FC2;border:1px solid #2E5FC2"></i>진행 중</span>
-      <span><i style="background:#C9D1DC;border:1px solid #AEB8C6"></i>QA·배포 대기</span>
-      <span><i style="background:#E6F2EF;border:1px solid #7FB5AD"></i>최종 완료</span>
+      <span><i style="background:#F3F6FB;border:1px solid #A9B8D0"></i>해야 할 일</span>
+      <span><i style="background:#9DB7EB;border:1px solid #7C9DDD"></i>진행 중</span>
+      <span><i style="background:#4A72CC;border:1px solid #4A72CC"></i>QA·배포 대기</span>
+      <span><i style="background:#24396A;border:1px solid #24396A"></i>최종 완료</span>
       <span><i style="width:7px;height:7px;background:#101B2E;transform:rotate(45deg)"></i>배포 예정일 / 완료일</span>
     </div>
     <button type="button" class="guide-btn" data-help="board"><span class="qmark">?</span> 사용법</button>
@@ -319,10 +327,10 @@ const DAY = 86400000;
 let VIS = 4; // 주간 열 수: 지난주 1 + 이번 주 1 + 남는 폭만큼 미래 주 (computeVis)
 const PAL = ['#B4237A','#0E7490','#7C3AED','#4D7C0F','#A16207','#BE123C'];
 const BAR = {
-  todo:{bg:'#F1F4F8',bd:'#8A9AB3',tx:'#33445E'},
-  prog:{bg:'#2E5FC2',bd:'#2E5FC2',tx:'#FFFFFF'},
-  qa:{bg:'#C9D1DC',bd:'#AEB8C6',tx:'#33445E'},
-  done:{bg:'#E6F2EF',bd:'#7FB5AD',tx:'#0E4F4B'},
+  todo:{bg:'#F3F6FB',bd:'#A9B8D0',tx:'#33445E'},
+  prog:{bg:'#9DB7EB',bd:'#7C9DDD',tx:'#102A5C'},
+  qa:{bg:'#4A72CC',bd:'#4A72CC',tx:'#FFFFFF'},
+  done:{bg:'#24396A',bd:'#24396A',tx:'#FFFFFF'},
 };
 const SUBCOL_LABEL = {done:'완료',prog:'진행 중',qa:'QA 대기',todo:'해야 할 일',nope:'이슈 아님'};
 
@@ -405,9 +413,9 @@ async function start(){
     S.data = await api('GET', null, '?type=board');
   }catch(e){ if(e.message!=='unauth' && e.message!=='forbidden') showGate('데이터를 불러오지 못했습니다: '+e.message); return; }
   $('gate').classList.add('hidden'); $('app').classList.remove('hidden');
-  const changed=renumber(); render(); saveRanks(changed);
+  ensureGroupOrder(); render();
 }
-async function reload(){ S.data = await api('GET', null, '?type=board'); const changed=renumber(); render(); saveRanks(changed); }
+async function reload(){ S.data = await api('GET', null, '?type=board'); ensureGroupOrder(); render(); }
 async function save(body){
   try{ return await api('POST', body); }
   catch(e){ if(e.message!=='unauth'&&e.message!=='forbidden'){ toast('저장 실패: '+e.message, true); reload().catch(()=>{}); } throw e; }
@@ -447,7 +455,7 @@ function renderSync(){
 function renderToolbar(){
   const names={}; S.data.tasks.forEach(t=>{ if(t.inActiveSprint && t.sprint) names[t.sprint]=(names[t.sprint]||0)+1; });
   const sprint=Object.keys(names).sort((a,b)=>names[b]-names[a])[0];
-  $('period').textContent = sprint ? '기준 스프린트 · '+sprint : '기준 스프린트 없음';
+  $('period').innerHTML = sprint ? `<span class="spr" title="기준 스프린트: 이 스프린트에 있는 작업만 보임">${esc(sprint)}</span>` : '<span class="none">진행 중인 스프린트 없음</span>';
   $('count').textContent = '작업 '+visibleTasks().length+'건';
   document.querySelectorAll('.seg [data-view]').forEach(b=>b.classList.toggle('on', b.dataset.view===S.view));
   $('show-done').checked = S.showDone;
@@ -483,7 +491,7 @@ function renderBoard(){
       let minS=1e9,maxE=-1e9; mem.forEach(t=>{ const p=planOf(t); minS=Math.min(minS,p.s); maxE=Math.max(maxE,p.e); });
       const bs=Math.max(minS,0), be=Math.min(maxE,VIS);
       html+=`<div class="row ghead"${g?` data-ghead="${g.id}"`:''}><div class="lc">${g?`<span class="ghandle" draggable="true" data-ghandle="${g.id}" title="끌어서 그룹 순서 변경" aria-label="그룹 순서 변경"><svg width="8" height="12" viewBox="0 0 8 12" fill="currentColor" aria-hidden="true"><circle cx="2" cy="2" r="1.1"/><circle cx="6" cy="2" r="1.1"/><circle cx="2" cy="6" r="1.1"/><circle cx="6" cy="6" r="1.1"/><circle cx="2" cy="10" r="1.1"/><circle cx="6" cy="10" r="1.1"/></svg></span>`:'<span style="width:12px"></span>'}<span class="sw" style="background:${color}"></span><span class="gn">${esc(g?g.name:'그룹 없음')}</span>${g&&g.description?`<span class="gd" title="${esc(g.description)}">${esc(g.description)}</span>`:''}<span class="gc">작업 ${mem.length}</span>${g?`<button type="button" class="gedit" data-gedit="${g.id}" aria-label="그룹 이름·설명 수정">✎ 수정</button>`:''}</div>${cellsHtml()}${be>bs?`<div class="band" style="grid-column:${bs+2} / span ${be-bs};background:${color}55"></div>`:''}</div>`;
-      mem.forEach(t=>{ html+=taskRow(t, rankNo.get(t.key)); });
+      mem.forEach((t,i)=>{ html+=taskRow(t, i+1); });
     });
   }
   $('rows').innerHTML=html;
@@ -497,7 +505,7 @@ function taskRow(t, no){
   const vs=Math.max(p.s,0), ve=Math.min(p.e,VIS), on=ve>vs, cutL=p.s<0, cutR=p.e>VIS;
   const starOn=t.starred;
   let bar='', mark='';
-  if(!on && p.e<=0) bar=`<button type="button" class="past" data-select="${t.key}" title="계획 주간 ${wLabel(parseD(p.start))}${p.weeks>1?'–'+wLabel(addWeeks(parseD(p.start),p.weeks-1)):''}이 화면보다 앞이라 박스가 안 보임. 눌러서 확인">◀ ${wLabel(addWeeks(parseD(p.start),p.weeks-1))}</button>`;
+  if(!on && p.e<=0) bar=`<button type="button" class="past" data-select="${t.key}" title="계획 주간 ${wLabel(parseD(p.start))}${p.weeks>1?'–'+wLabel(addWeeks(parseD(p.start),p.weeks-1)):''}이 화면보다 앞이라 박스가 안 보임. 눌러서 확인"><i style="background:${c.bg};border-color:${c.bd}"></i><span>${wLabel(addWeeks(parseD(p.start),p.weeks-1))}까지</span></button>`;
   if(on){
     const rad=`${cutL?0:4}px ${cutR?0:4}px ${cutR?0:4}px ${cutL?0:4}px`;
     const label=`${t.title}, ${wLabel(parseD(p.start))}부터 ${p.weeks}주, 상태 ${t.status}`;
@@ -506,23 +514,29 @@ function taskRow(t, no){
       <span class="bf"></span>
       ${dep.short?`<span class="dep"><i></i>${dep.short}</span>`:''}
       <span class="grip" data-grip="r" title="종료 주 조정"><i></i></span></button>`;
-  } else {
-    const after=p.s>=VIS;
-    const lbl = after ? wLabel(parseD(p.start))+' →' : '← '+wLabel(addWeeks(parseD(p.start),p.weeks-1));
-    mark=`<span class="mark${overPlan(t)?' over':''}" style="grid-column:${after?VIS+1:2};justify-self:${after?'end':'start'}">${lbl}</span>`;
+  } else if(p.s>=VIS){ // 화면보다 뒤에 시작: 오른쪽 끝에 'W02 →' (앞에서 끝난 건 위의 'W46까지')
+    mark=`<span class="mark" style="grid-column:${VIS+1};justify-self:end">${wLabel(parseD(p.start))} →</span>`;
   }
   const chip = g ? `<button type="button" class="gchip" data-menu="${t.key}" aria-label="그룹 ${esc(g.name)}, 변경" title="${esc(g.name+(g.description?' — '+g.description:''))}" style="color:${g.color};background:${g.color}1A;border:1px solid ${g.color}66">${esc(g.name)}</button>`
                  : `<button type="button" class="gchip empty" data-menu="${t.key}" aria-label="그룹 지정">+</button>`;
   return `<div class="row trow${sel?' sel':''}${dim?' dim':''}" data-row="${t.key}">
     <div class="lc">
-      <span class="handle${S.view==='group'?'':' off'}" ${S.view==='group'?'draggable="true"':''} data-handle="${t.key}" title="${S.view==='group'?'끌어서 그룹 안 순서 변경':''}"><svg width="8" height="14" viewBox="0 0 8 14" fill="currentColor" aria-hidden="true"><circle cx="2" cy="2" r="1.2"/><circle cx="6" cy="2" r="1.2"/><circle cx="2" cy="7" r="1.2"/><circle cx="6" cy="7" r="1.2"/><circle cx="2" cy="12" r="1.2"/><circle cx="6" cy="12" r="1.2"/></svg></span>
+      <span class="handle" draggable="true" data-handle="${t.key}" title="${S.view==='group'?'끌어서 그룹 안 순서 변경':'끌어서 전체 순서 변경'}"><svg width="8" height="14" viewBox="0 0 8 14" fill="currentColor" aria-hidden="true"><circle cx="2" cy="2" r="1.2"/><circle cx="6" cy="2" r="1.2"/><circle cx="2" cy="7" r="1.2"/><circle cx="6" cy="7" r="1.2"/><circle cx="2" cy="12" r="1.2"/><circle cx="6" cy="12" r="1.2"/></svg></span>
       <span class="rank">${no}</span>
       <button type="button" class="star" data-star="${t.key}" aria-label="이번 주 집중 표시" aria-pressed="${starOn}"><svg width="14" height="14" viewBox="0 0 24 24" fill="${starOn?'#E08A00':'none'}" stroke="${starOn?'#B86E00':'#A3B0C2'}" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg></button>
-      <button type="button" class="ttl" data-select="${t.key}"><span class="k">${t.key}</span><span class="t" title="${esc(t.title)}">${esc(t.title)}</span>${overPlan(t)?'<span class="overdot" role="img" aria-label="계획 초과" title="계획 초과: 계획 주간이 지났는데 미완료"></span>':''}${t.memos.length?'<svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="#4F6283" stroke-width="1.4" style="flex-shrink:0" role="img" aria-label="메모 있음"><path d="M2 2.5h8v5.5H5L3 10V8H2z"/></svg>':''}</button>
+      <button type="button" class="ttl" data-select="${t.key}"><span class="k">${t.key}</span><span class="t" title="${esc(t.title)}">${esc(t.title)}</span>${t.memos.length?'<svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="#4F6283" stroke-width="1.4" style="flex-shrink:0" role="img" aria-label="메모 있음"><path d="M2 2.5h8v5.5H5L3 10V8H2z"/></svg>':''}</button>
       ${t.isNew?'<span class="badge new">신규</span>':''}
       ${chip}
       <span class="frac">${fr.done}/${fr.total}</span>
     </div>${cellsHtml()}${bar}${mark}</div>`;
+}
+// 상세 창 스프린트: 지금 스프린트만 보이고, 나머지는 '지난 스프린트 N개'로 접기
+function sprintsHtml(t){
+  const ss=t.sprints||[]; if(!ss.length) return esc(t.sprint||'—');
+  const cur=ss.filter(x=>x.state==='active' && x.pnb), rest=ss.filter(x=>!(x.state==='active' && x.pnb));
+  let h=cur.length ? cur.map(x=>`<div>${esc(x.name)}</div>`).join('') : '<div>—</div>';
+  if(rest.length) h+=`<details class="sprpast"><summary>지난 스프린트 ${rest.length}개</summary><div class="sprlist">${rest.map(x=>`<div>${esc(x.name)}${x.pnb?'':' <small>(다른 보드)</small>'}${x.state==='future'?' <small>(예정)</small>':''}</div>`).join('')}</div></details>`;
+  return h;
 }
 function subRowsHtml(key){
   const ss=subsOf(key);
@@ -558,8 +572,7 @@ function openMenu(key, keep){
 function closeMenu(){ S.menuFor=null; $('menu').classList.add('hidden'); }
 // 다른 그룹에 넣으면 그 그룹의 맨 뒤 순번으로. 그룹에서 빼면 원래 순번 그대로(그룹 없음 안에서 정렬)
 function joinGroup(t, gid){
-  if(gid && gid!==t.groupId){ const mem=S.data.tasks.filter(x=>x.groupId===gid); if(mem.length) t.rank=Math.max(...mem.map(x=>x.rank))+1; }
-  t.groupId=gid;
+  t.groupId=gid; // 전체 순서(순번)는 그대로, 그룹 안에서는 그 순서대로 자리 잡음
 }
 let geditId=null;
 function openGroupEdit(id){
@@ -632,7 +645,7 @@ function renderDetail(){
   if(!t){ box.classList.add('hidden'); box.innerHTML=''; return; }
   const draft = $('memo-input')?.dataset.key===t.key ? $('memo-input').value : '';
   const dep=deployOf(t), fr=fracOf(t), bug=t.type==='버그';
-  const vis=visibleTasks(), no=vis.findIndex(x=>x.key===t.key)+1;
+  const vis=orderList(t.key), no=vis.findIndex(x=>x.key===t.key)+1;
   const ps=parseD(t.planStart), pe=addWeeks(ps,t.planWeeks-1);
   const plan = t.planWeeks===1 ? wLabel(ps) : `${wLabel(ps)} → ${wLabel(pe)} (${t.planWeeks}주)`;
   box.innerHTML=`<section class="card">
@@ -648,7 +661,7 @@ function renderDetail(){
         <span class="l">시작일</span><span>${t.started||'—'}</span>
         <span class="l">${dep.label}</span><span>${dep.full}</span>
         <span class="l">에픽</span><span>${t.epicKey ? `<a href="${S.data.jiraBase}${t.epicKey}" target="_blank" rel="noopener" title="${t.epicKey} — 지라에서 열기">${esc(t.epicName||t.epicKey)}</a>` : '—'}</span>
-        <span class="l">스프린트</span><span>${esc(t.sprint||'—')}</span>
+        <span class="l" style="align-self:start;padding-top:3px">스프린트</span><span>${sprintsHtml(t)}</span>
       </div>
       <h3 style="margin:12px 0 4px;font-size:12.5px">하위 작업</h3>
       ${subRowsHtml(t.key)}
@@ -673,11 +686,12 @@ const HELP = {
     <li><b>목록</b>: PNB 보드의 지금 진행 중인 스프린트(기준 스프린트)에 있는 작업 중 기획~배포 대기 상태. '할 일 포함'·'완료 포함'으로 더 볼 수 있음. 백로그는 안 보임</li>
     <li><b>박스</b>: 계획 주간(팀이 정한 기간). 색은 상태(범례 참고), ◆는 배포 예정일·완료일</li>
     <li><b>박스 옮기기</b>: 박스를 끌면 기간 이동, 오른쪽 끝을 끌면 기간 늘리기·줄이기</li>
-    <li><b>순번</b>: 그룹 순서 → 그룹 안 순서로 매겨짐. 그룹별 보기에서 그룹 이름 앞 ⋮⋮로 그룹 순서를, 작업 앞 ⋮⋮로 그룹 안 순서를 바꿈. 그룹 없는 작업은 맨 뒤</li>
-    <li><b>전체 보기</b>: 그룹 구분 없이 순번대로 한 줄로 보기(여기서는 순서 변경 없음)</li>
-    <li><b>◀ W46</b>: 계획 주간이 화면에 보이는 주보다 앞이라 박스가 안 보이는 작업</li>
+    <li><b>그룹별 보기</b>: 번호는 그룹 안 순서. 그룹 이름 앞 ⋮⋮로 그룹 순서를, 작업 앞 ⋮⋮로 그룹 안 순서를 바꿈</li>
+    <li><b>전체 보기</b>: 번호는 그룹과 상관없는 전체 순서. 작업 앞 ⋮⋮로 자유롭게 바꿈(그룹은 뒤여도 급한 작업을 앞으로)</li>
+    <li>옆 창의 순번 칸에 숫자를 넣고 Enter를 누르면 지금 보기 기준 그 자리로 이동</li>
+    <li><b>왼쪽 끝 'W46까지'</b>: 계획 주간이 화면에 보이는 주보다 앞에서 끝나 박스가 안 보이는 작업</li>
     <li><b>☆</b> 이번 주 집중 · <b>그룹 칩</b>으로 그룹 지정 · 그룹별 보기에서 ✎로 그룹 설명 작성</li>
-    <li><b>옅은 붉은 점</b>: 계획 주간이 지났는데 아직 미완료</li>
+    <li><b>박스 오른쪽 끝 점선</b>: 계획 주간이 지났는데 아직 미완료</li>
     <li><b>강조</b>: 행 빈 곳을 누르면 그 행, 주 머리글을 누르면 그 주 열이 강조</li>
     <li><b>지라 값</b>(제목·상태·담당·날짜·스프린트)은 읽기만 하고, <b>팀 계획 값</b>(순번·별·계획 주간·그룹·메모)은 이 화면에만 저장되고 지라에 반영되지 않음</li>
   </ul>`,
@@ -747,11 +761,11 @@ grid.addEventListener('click', async e=>{
   if(el.dataset.star){ const t=S.data.tasks.find(x=>x.key===el.dataset.star); t.starred=!t.starred; render(); save({action:'star',key:t.key,starred:t.starred}).catch(()=>{}); }
   else if(el.dataset.select || el.dataset.bar){ if(justDragged){ justDragged=false; return; } S.selected=el.dataset.select||el.dataset.bar; S.focusRow=S.selected; hideHover(); render(); }
   else if(el.dataset.menu){ const k=el.dataset.menu; if(S.menuFor===k) closeMenu(); else openMenu(k); }
-  else if(el.dataset.pick!==undefined){ const t=S.data.tasks.find(x=>x.key===S.menuFor); joinGroup(t, el.dataset.pick||null); closeMenu(); const changed=renumber(); render(); save({action:'group',key:t.key,groupId:t.groupId}).then(()=>saveRanks(changed)).catch(()=>{}); }
+  else if(el.dataset.pick!==undefined){ const t=S.data.tasks.find(x=>x.key===S.menuFor); joinGroup(t, el.dataset.pick||null); closeMenu(); render(); save({action:'group',key:t.key,groupId:t.groupId}).catch(()=>{}); }
   else if(el.id==='new-group-btn'){
     const name=$('new-group').value.trim(); if(!name) return;
     const key=S.menuFor; closeMenu();
-    try{ const r=await save({action:'createGroup',name,color:PAL[S.data.groups.length%PAL.length],key}); S.data.groups.push(r.group); S.data.tasks.find(x=>x.key===key).groupId=r.group.id; const changed=renumber(); render(); saveRanks(changed); }catch(err){}
+    try{ const r=await save({action:'createGroup',name,color:PAL[S.data.groups.length%PAL.length],key}); S.data.groups.push(r.group); S.data.tasks.find(x=>x.key===key).groupId=r.group.id; ensureGroupOrder(); render(); }catch(err){}
   }
 });
 grid.addEventListener('keydown', e=>{ if(e.target.id==='new-group' && e.key==='Enter'){ e.preventDefault(); $('new-group-btn').click(); } if(e.key==='Escape'){ closeMenu(); closeGroupEdit(); } });
@@ -797,6 +811,18 @@ window.addEventListener('pointerup', ()=>{
 // 순번 드래그(손잡이): 그룹별 보기에서 같은 그룹 안에서만. 앞뒤 순번의 중간값으로 한 행만 저장
 function gidOf(key){ const t=S.data.tasks.find(x=>x.key===key); return t && t.groupId && groupById(t.groupId) ? t.groupId : null; }
 function sameGroup(a,b){ return gidOf(a)===gidOf(b); }
+// 전체 순서(숨김 포함)에서 target 바로 앞/뒤 자리의 순번 = 이웃과의 중간값
+function rankNear(fromKey, targetKey, after){
+  const all=S.data.tasks.filter(t=>t.key!==fromKey).sort((a,b)=>a.rank-b.rank);
+  const ti=all.findIndex(t=>t.key===targetKey);
+  const b = after ? all[ti] : all[ti-1], a = after ? all[ti+1] : all[ti];
+  return b && a ? (b.rank+a.rank)/2 : b ? b.rank+1000 : a.rank-1000;
+}
+// 순번을 매기는 목록: 그룹별 보기면 같은 그룹의 보이는 작업, 전체 보기면 보이는 작업 전체
+function orderList(key){
+  const vis=visibleTasks();
+  return S.view==='group' ? vis.filter(t=>gidOf(t.key)===gidOf(key)) : vis;
+}
 let rowDrag=null;
 grid.addEventListener('dragstart', e=>{
   const h=e.target.closest('[data-handle]'); if(!h){ return; }
@@ -809,47 +835,38 @@ grid.addEventListener('dragover', e=>{
   if(!rowDrag) return; const row=e.target.closest('[data-row]'); if(!row) return;
   e.preventDefault(); clearOver();
   if(row.dataset.row===rowDrag) return;
-  if(!sameGroup(rowDrag, row.dataset.row)){ e.dataTransfer.dropEffect='none'; return; }
+  if(S.view==='group' && !sameGroup(rowDrag, row.dataset.row)){ e.dataTransfer.dropEffect='none'; return; }
   const all=visibleTasks().map(t=>t.key);
   row.classList.add(all.indexOf(rowDrag) < all.indexOf(row.dataset.row) ? 'over-bot' : 'over-top');
 });
 grid.addEventListener('drop', e=>{
   if(!rowDrag) return; e.preventDefault();
   const row=e.target.closest('[data-row]'); const from=rowDrag; rowDrag=null; clearOver();
-  if(!row || row.dataset.row===from || !sameGroup(from, row.dataset.row)){ render(); return; }
-  // 전체(숨김 포함) 순번 기준으로 이웃을 찾아 중간값 계산
-  const all=[...S.data.tasks].sort((a,b)=>a.rank-b.rank);
+  if(!row || row.dataset.row===from || (S.view==='group' && !sameGroup(from, row.dataset.row))){ render(); return; }
   const vis=visibleTasks().map(t=>t.key);
   const down = vis.indexOf(from) < vis.indexOf(row.dataset.row);
-  const rest=all.filter(t=>t.key!==from);
-  const ti=rest.findIndex(t=>t.key===row.dataset.row);
-  const before = down ? rest[ti] : rest[ti-1], after = down ? rest[ti+1] : rest[ti];
-  let r;
-  if(before && after) r=(before.rank+after.rank)/2;
-  else if(before) r=before.rank+1000; else r=after.rank-1000;
+  const r=rankNear(from, row.dataset.row, down);
   const t=S.data.tasks.find(x=>x.key===from); t.rank=r; render();
   save({action:'rank',key:from,rank:r}).catch(()=>{});
 });
 grid.addEventListener('dragend', ()=>{ rowDrag=null; clearOver(); grid.querySelectorAll('.dragging').forEach(r=>r.classList.remove('dragging')); });
 
 // ── 순번 = 그룹 순서대로 이어 붙인 순서 ───────────────
-// 그룹 순서는 '그룹에서 가장 앞선 작업의 순번'으로 정해지고, 순번을 다시 매기면
-// 그룹 블록이 연속이 되도록 1000 간격으로 정리한다(그룹 없음은 맨 뒤).
+// 그룹 순서: 그룹별 보기에서 끌어 정한 순서(sortOrder). 정한 적 없는 그룹은 그 뒤에, 그룹에서 가장 앞선 작업 순으로.
+// 작업의 전체 순번과는 따로 움직인다(그룹은 뒤여도 급한 작업은 전체 보기에서 앞으로 뺄 수 있음).
+// 순서가 정해지지 않은 그룹은 지금 보이는 순서대로 한 번 고정(이후 작업 순번이 바뀌어도 그룹 순서는 그대로)
+function ensureGroupOrder(){
+  const go=groupOrder(); let max=0; const items=[];
+  go.forEach(id=>{ const g=groupById(id); if(g.sortOrder!=null) max=Math.max(max,g.sortOrder); });
+  go.forEach(id=>{ const g=groupById(id); if(g.sortOrder==null){ max+=1000; g.sortOrder=max; items.push({id, order:max}); } });
+  if(items.length) save({action:'groupOrder', items}).catch(()=>{});
+}
 function groupOrder(){
   const min=new Map();
   S.data.tasks.forEach(t=>{ if(t.groupId && groupById(t.groupId)) min.set(t.groupId, Math.min(min.get(t.groupId)??Infinity, t.rank)); });
-  return [...min.keys()].sort((a,b)=>min.get(a)-min.get(b));
+  const so=id=>{ const v=groupById(id).sortOrder; return v==null ? Infinity : v; };
+  return [...min.keys()].sort((a,b)=>so(a)-so(b) || min.get(a)-min.get(b));
 }
-function renumber(order){
-  // order: 그룹 id 배열(원하는 그룹 순서). 없으면 현재 순서
-  const go=order||groupOrder();
-  const blockOf=t=>{ const i=t.groupId && groupById(t.groupId) ? go.indexOf(t.groupId) : -1; return i<0 ? go.length : i; };
-  const sorted=[...S.data.tasks].sort((a,b)=>blockOf(a)-blockOf(b) || a.rank-b.rank);
-  const changed=[];
-  sorted.forEach((t,i)=>{ const r=(i+1)*1000; if(t.rank!==r){ t.rank=r; changed.push({key:t.key,rank:r}); } });
-  return changed;
-}
-async function saveRanks(changed){ if(changed.length) await save({action:'ranks', items:changed}).catch(()=>{}); }
 
 // 그룹 순서 끌기
 let grpDrag=null;
@@ -875,7 +892,9 @@ grid.addEventListener('drop', e=>{
   const go=groupOrder(); const down=go.indexOf(from)<go.indexOf(tg);
   const rest=go.filter(g=>g!==from); const ti=rest.indexOf(tg);
   rest.splice(down?ti+1:ti, 0, from);
-  const changed=renumber(rest); render(); saveRanks(changed);
+  const items=rest.map((id,i)=>({id, order:(i+1)*1000}));
+  items.forEach(it=>{ groupById(it.id).sortOrder=it.order; });
+  render(); save({action:'groupOrder', items}).catch(()=>{});
 });
 grid.addEventListener('dragend', ()=>{ grpDrag=null; clearOver(); grid.querySelectorAll('.ghead.dragging').forEach(r=>r.classList.remove('dragging')); });
 
@@ -887,15 +906,12 @@ document.addEventListener('keydown', e=>{ if(e.key==='Escape' && S.picked && !e.
 $('load').addEventListener('click', e=>{ const b=e.target.closest('[data-pickwho]'); if(!b) return; const n=b.dataset.pickwho; S.picked = S.picked===n?null:n; render(); });
 // 순번 입력: 숫자를 넣고 Enter(또는 칸을 벗어나면) 그 위치로 이동
 function moveToPosition(key, pos){
-  const vis=visibleTasks(); const cur=vis.findIndex(t=>t.key===key); if(cur<0) return;
-  const rest=vis.filter(t=>t.key!==key);
-  // 그룹 순서가 순번을 정하므로, 숫자는 자기 그룹이 차지한 범위 안으로만 맞춤
-  const g=gidOf(key); const idx=rest.map((t,i)=>gidOf(t.key)===g?i:-1).filter(i=>i>=0);
-  const lo=idx.length?idx[0]:cur, hi=idx.length?idx[idx.length-1]+1:cur;
-  const i=Math.max(lo, Math.min(hi, pos-1));
+  const list=orderList(key); const cur=list.findIndex(t=>t.key===key); if(cur<0) return;
+  const rest=list.filter(t=>t.key!==key);
+  if(!rest.length) return;
+  const i=Math.max(0, Math.min(rest.length, pos-1));
   if(i===cur) return;
-  const before=rest[i-1], after=rest[i];
-  const r = before && after ? (before.rank+after.rank)/2 : before ? before.rank+1000 : after.rank-1000;
+  const r = i<rest.length ? rankNear(key, rest[i].key, false) : rankNear(key, rest[rest.length-1].key, true);
   const t=S.data.tasks.find(x=>x.key===key); t.rank=r; render();
   save({action:'rank',key,rank:r}).catch(()=>{});
 }
