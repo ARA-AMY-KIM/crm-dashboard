@@ -566,8 +566,20 @@ function openMenu(key, keep){
     ${S.data.groups.map(g=>`<button type="button" class="mopt" data-pick="${g.id}" title="${esc(g.description||'')}"><span class="d" style="background:${g.color}"></span><span style="flex:1">${esc(g.name)}</span><span class="ck">${t.groupId===g.id?'✓':''}</span></button>`).join('')}
     <div class="mnew"><input id="new-group" type="text" aria-label="새 그룹 이름" placeholder="새 그룹 이름" maxlength="40" value="${esc(prevName)}"><button type="button" class="pbtn" id="new-group-btn">추가</button></div>
     ${t.groupId?'<button type="button" class="mclear" data-pick="">그룹에서 빼기</button>':''}`;
-  const chipEl=row.querySelector('[data-menu]'); m.style.left=Math.max(8,(chipEl?chipEl.offsetLeft+chipEl.offsetWidth:400)-230)+'px'; m.style.top=(row.offsetTop+30)+'px';
+  const chipEl=row.querySelector('[data-menu]'); m.style.left=Math.max(8,(chipEl?chipEl.offsetLeft+chipEl.offsetWidth:400)-230)+'px';
+  m.style.top=(row.offsetTop+30)+'px';
   m.classList.remove('hidden');
+  placeInView(m, row);
+}
+// 팝업을 화면 안에 보이게: 행 아래에 자리가 있으면 아래, 없으면 위, 둘 다 모자라면 화면 가운데쯤으로
+function placeInView(pop, row){
+  const top0=(parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--tbh'))||0)+8;
+  const vh=innerHeight, r=row.getBoundingClientRect(), h=pop.offsetHeight;
+  let vt;
+  if(r.bottom+4+h <= vh-8) vt=r.bottom+4;
+  else if(r.top-4-h >= top0) vt=r.top-4-h;
+  else vt=Math.max(top0, (vh-h)/2);
+  pop.style.top=(row.offsetTop + (vt - r.top))+'px';
 }
 function closeMenu(){ S.menuFor=null; $('menu').classList.add('hidden'); }
 // 다른 그룹에 넣으면 그 그룹의 맨 뒤 순번으로. 그룹에서 빼면 원래 순번 그대로(그룹 없음 안에서 정렬)
