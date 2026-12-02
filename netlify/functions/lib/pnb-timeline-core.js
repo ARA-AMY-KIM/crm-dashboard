@@ -165,6 +165,8 @@ function toRow(issue, nowIso) {
     sprints: f.customfield_10020 || null,
     jira_rank: f.customfield_10019 || null,
     epic_key: kind === "task" ? (parentKey || f.customfield_10014 || null) : (f.customfield_10014 || null),
+    // 작업의 parent는 에픽. 지라가 parent에 요약(summary)을 같이 줌
+    epic_name: kind === "task" ? (f.parent?.fields?.summary || null) : null,
     jira_updated_at: f.updated || null,
     last_seen_at: nowIso,
     sync_state: "active",
@@ -280,7 +282,13 @@ async function runSync(mode) {
       part.forEach((p) => prevKind.set(p.key, p.kind));
     }
 
-    await sbUpsert("jira_issues", rows, "key");
+    try {
+      await sbUpsert("jira_issues", rows, "key");
+    } catch (e) {
+      // epic_name 컬럼을 아직 안 만들었으면(SQL 미실행) 그 값만 빼고 저장
+      if (!/epic_name/.test(e.message)) throw e;
+      await sbUpsert("jira_issues", rows.map(({ epic_name, ...r }) => r), "key");
+    }
     stats.updated_count = rows.length;
 
     if (goneKeys.length) {
@@ -384,5 +392,5 @@ async function syncGroupArchive(nowIso) {
 
 module.exports = {
   JIRA_BASE, DONE_KEEP_DAYS, taskGroup, subGroup, BAR_OF_GROUP, kstToday, mondayOf,
-  sb, sbSelect, sbSelectAll, sbPatch, sbInsert, sbUpsert, inList, runSync, syncGroupArchive,
+  sb, sbSelect, sbSelectAll, sbPatch, sbInsert, sbUpsert, inList, runSync, syncGroupArchive, jiraSearchAll, toRow,
 };

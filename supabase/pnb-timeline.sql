@@ -48,6 +48,8 @@ create table if not exists public.task_groups (
   created_at   timestamptz not null default now(),
   archived_at  timestamptz                                   -- 소속 작업이 모두 보관되면 자동 보관
 );
+-- 에픽 이름 (나중에 추가된 컬럼)
+alter table public.jira_issues add column if not exists epic_name text;
 -- 그룹 설명 (나중에 추가된 컬럼. 이미 테이블이 있으면 이 줄만 실행)
 alter table public.task_groups add column if not exists description text;
 

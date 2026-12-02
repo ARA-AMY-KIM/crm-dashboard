@@ -634,6 +634,7 @@ function renderDetail(){
         <span class="l">생성일</span><span>${t.created||'—'}</span>
         <span class="l">시작일</span><span>${t.started||'—'}</span>
         <span class="l">${dep.label}</span><span>${dep.full}</span>
+        <span class="l">에픽</span><span>${t.epicKey ? `<a href="${S.data.jiraBase}${t.epicKey}" target="_blank" rel="noopener" title="${t.epicKey} — 지라에서 열기">${esc(t.epicName||t.epicKey)}</a>` : '—'}</span>
         <span class="l">스프린트</span><span>${esc(t.sprint||'—')}</span>
       </div>
       <h3 style="margin:12px 0 4px;font-size:12.5px">하위 작업</h3>
@@ -679,7 +680,7 @@ const HELP = {
     <li>지라에서 삭제된 작업은 여기에도 안 보임 · 누르면 지라 새 탭</li>
   </ul>`,
   detail: `<h4>옆 창 보는 법</h4><ul>
-    <li><b>지라 정보</b>: 지라 값 그대로. 여기서는 못 고치고 지라에서 바꿔야 함</li>
+    <li><b>지라 정보</b>: 지라 값 그대로(에픽을 누르면 지라 새 탭). 여기서는 못 고치고 지라에서 바꿔야 함</li>
     <li><b>팀 계획</b>: 계획 주간·메모·순번. 이 화면에만 저장되고 지라에는 반영 안 됨</li>
     <li>계획 주간은 보드에서 박스를 끌어 바꿈 · 하위 작업을 누르면 지라 새 탭</li>
   </ul>`,

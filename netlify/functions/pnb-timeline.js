@@ -68,7 +68,7 @@ async function board() {
       bar: core.BAR_OF_GROUP[g], owner: j.assignee_name || "미배정",
       created: j.created_at ? j.created_at.slice(0, 10) : "", started: j.start_date || "",
       due: j.due_date || "", finalDone: j.final_done_date || "", resolved: j.resolved_at ? j.resolved_at.slice(0, 10) : "",
-      sprint: sprintText(j.sprints),
+      sprint: sprintText(j.sprints), epicKey: j.epic_key || "", epicName: j.epic_name || "",
       inActiveSprint: Array.isArray(j.sprints) && j.sprints.some((s) => s.state === "active" && s.boardId === PNB_BOARD_ID),
       planStart: p.plan_start, planWeeks: p.plan_weeks, rank: Number(p.rank), starred: p.starred, groupId: p.group_id,
       isNew: !!seedAt && new Date(p.first_seen_at).getTime() > seedAt && Date.now() - new Date(p.first_seen_at).getTime() < 7 * 86400000,
