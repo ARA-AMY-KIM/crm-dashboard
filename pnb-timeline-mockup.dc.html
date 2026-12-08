@@ -1,0 +1,619 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>PNB 스쿼드 작업 타임라인</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#EEF2F7}
+a{color:#14706B}a:hover{color:#0E4F4B}
+button{font-family:inherit}
+</style>
+</helmet>
+<div style="font-family: 'IBM Plex Sans KR', system-ui, sans-serif; color: #101B2E; background: #EEF2F7; min-height: 100vh; font-size: 12.5px; line-height: 1.45; letter-spacing: -0.01em">
+
+  <header style="background: #101B2E; color: #FFFFFF; padding: 10px 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 24px">
+    <div style="display: flex; align-items: baseline; gap: 12px">
+      <span style="font-family: 'JetBrains Mono', monospace; font-size: 11px; letter-spacing: .16em; color: #A9B8D0">PNB</span>
+      <span style="font-size: 16px; font-weight: 700">스쿼드 작업 타임라인</span>
+    </div>
+    <div style="margin-left: auto; display: flex; align-items: center; gap: 10px; font-size: 12px; color: #A9B8D0">
+      <span style="width: 8px; height: 8px; border-radius: 50%; background: #4ADE80" aria-hidden="true"></span>
+      지라 동기화 12/1 09:00 · 읽기 전용
+      <button type="button" style="background: #22304A; color: #FFFFFF; border: 1px solid #3A4A66; border-radius: 6px; padding: 4px 10px; font-size: 12px; cursor: pointer">지금 동기화</button>
+    </div>
+  </header>
+
+  <div style="padding: 8px 24px; display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; background: #FFFFFF; border-bottom: 1px solid #D8E0EA">
+    <div style="display: flex; align-items: center; gap: 4px">
+      <button type="button" onClick="{{prevWeek}}" aria-label="한 주 앞으로" title="보이는 기간을 한 주 앞으로" style="width: 28px; height: 28px; border: 1px solid #D8E0EA; background: #FFFFFF; border-radius: 6px; cursor: pointer; color: #101B2E">‹</button>
+      <button type="button" onClick="{{thisWeek}}" title="지난주부터 4주 보기" style="height: 28px; border: 1px solid #D8E0EA; background: #FFFFFF; border-radius: 6px; padding: 0 10px; cursor: pointer; font-weight: 600; color: #101B2E">이번 주로</button>
+      <button type="button" onClick="{{nextWeek}}" aria-label="한 주 뒤로" title="보이는 기간을 한 주 뒤로" style="width: 28px; height: 28px; border: 1px solid #D8E0EA; background: #FFFFFF; border-radius: 6px; cursor: pointer; color: #101B2E">›</button>
+    </div>
+    <span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #14706B; font-weight: 500">{{periodText}}</span>
+    <span style="font-size: 12px; color: #4F6283">작업 {{rowCount}}건</span>
+    <div style="display: flex; border: 1px solid #D8E0EA; border-radius: 6px; overflow: hidden">
+      <button type="button" onClick="{{viewOrder}}" style="{{orderBtnStyle}}">순번순</button>
+      <button type="button" onClick="{{viewGroup}}" style="{{groupBtnStyle}}">그룹별</button>
+    </div>
+    <label style="margin-left: auto; display: flex; align-items: center; gap: 6px; font-size: 12px; color: #33445E; cursor: pointer">
+      <input type="checkbox" checked="{{showDone}}" onChange="{{toggleDone}}" style="width: 15px; height: 15px; accent-color: #14706B">
+      최근 4주 완료 포함
+    </label>
+    <div style="display: flex; gap: 12px; font-size: 11.5px; color: #33445E; flex-wrap: wrap">
+      <span style="display: flex; align-items: center; gap: 5px"><span style="width: 14px; height: 9px; background: #F1F4F8; border: 1px solid #8A9AB3; border-radius: 2px" aria-hidden="true"></span>해야 할 일</span>
+      <span style="display: flex; align-items: center; gap: 5px"><span style="width: 14px; height: 9px; background: #2E5FC2; border: 1px solid #2E5FC2; border-radius: 2px" aria-hidden="true"></span>진행 중</span>
+      <span style="display: flex; align-items: center; gap: 5px"><span style="width: 14px; height: 9px; background: #DCE8FB; border: 1px solid #2E5FC2; border-radius: 2px" aria-hidden="true"></span>QA 대기</span>
+      <span style="display: flex; align-items: center; gap: 5px"><span style="width: 14px; height: 9px; background: #E6F2EF; border: 1px solid #7FB5AD; border-radius: 2px" aria-hidden="true"></span>최종 완료</span>
+      <span style="display: flex; align-items: center; gap: 5px"><span style="width: 7px; height: 7px; background: #101B2E; transform: rotate(45deg)" aria-hidden="true"></span>배포 예정일 / 완료일</span>
+    </div>
+  </div>
+
+  <div style="display: flex; flex-wrap: wrap; gap: 16px; padding: 16px 24px 32px; align-items: flex-start">
+
+    <div style="flex: 999 1 720px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+    <main style="background: #FFFFFF; border: 1px solid #D8E0EA; border-radius: 8px">
+      <div style="overflow-x: auto">
+        <div style="min-width: 960px; position: relative">
+
+          <div style="display: grid; grid-template-columns: 460px repeat(4, minmax(0, 1fr)); border-bottom: 1px solid #D8E0EA; background: #F7F9FC; position: sticky; top: 0; z-index: 25">
+            <div style="padding: 6px 12px; font-size: 11px; color: #4F6283; font-weight: 600; align-self: end">순번 · 작업 · 그룹 · 하위 작업</div>
+            <sc-for list="{{weeks}}" as="w" hint-placeholder-count="4">
+              <div style="{{w.headStyle}}">
+                <span style="font-family: 'JetBrains Mono', monospace; font-weight: 700; font-size: 11.5px">{{w.label}}</span>
+                <span style="font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #4F6283; margin-left: 6px">{{w.range}}</span>
+              </div>
+            </sc-for>
+          </div>
+
+          <sc-for list="{{rows}}" as="r" hint-placeholder-count="12">
+            <sc-if value="{{r.isHeader}}" hint-placeholder-val="{{ false }}">
+              <div style="{{r.headStyle}}">
+                <div style="display: flex; align-items: center; gap: 8px; padding: 0 10px; border-right: 1px solid #D8E0EA; grid-row: 1; grid-column: 1; height: 28px; min-width: 0">
+                  <span style="{{r.swatchStyle}}" aria-hidden="true"></span>
+                  <span style="font-weight: 700; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{r.name}}</span>
+                  <span style="font-size: 11px; color: #4F6283; flex-shrink: 0">작업 {{r.count}}</span>
+                </div>
+                <sc-for list="{{r.cells}}" as="c" hint-placeholder-count="4">
+                  <div style="{{c.style}}"></div>
+                </sc-for>
+                <div style="{{r.bandStyle}}"></div>
+              </div>
+            </sc-if>
+            <sc-if value="{{r.isTask}}" hint-placeholder-val="{{ true }}">
+            <div data-row="1" onMouseLeave="{{r.leave}}" onDragOver="{{r.dragOver}}" onDrop="{{r.drop}}" style="{{r.rowStyle}}">
+              <div style="display: flex; align-items: center; gap: 4px; padding: 0 10px 0 4px; border-right: 1px solid #D8E0EA; grid-row: 1; grid-column: 1; min-width: 0; height: 32px; cursor: grab" draggable="true" onDragStart="{{r.dragStart}}" onDragEnd="{{r.dragEnd}}">
+                <span style="width: 16px; height: 24px; display: flex; align-items: center; justify-content: center; color: #8A9AB3; flex-shrink: 0" title="끌어서 순번 변경">
+                  <svg width="8" height="14" viewBox="0 0 8 14" fill="currentColor" aria-hidden="true"><circle cx="2" cy="2" r="1.2"></circle><circle cx="6" cy="2" r="1.2"></circle><circle cx="2" cy="7" r="1.2"></circle><circle cx="6" cy="7" r="1.2"></circle><circle cx="2" cy="12" r="1.2"></circle><circle cx="6" cy="12" r="1.2"></circle></svg>
+                </span>
+                <span style="font-family: 'JetBrains Mono', monospace; font-weight: 700; font-size: 12px; width: 18px; text-align: right">{{r.rank}}</span>
+                <button type="button" onClick="{{r.toggleStar}}" aria-label="이번 주 집중 표시" style="width: 24px; height: 24px; border: 0; background: transparent; cursor: pointer; padding: 0; display: flex; align-items: center; justify-content: center">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="{{r.starFill}}" stroke="{{r.starStroke}}" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"></path></svg>
+                </button>
+                <button type="button" onClick="{{r.select}}" onMouseEnter="{{r.enter}}" style="flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 6px; text-align: left; border: 0; background: transparent; cursor: pointer; padding: 0; color: #101B2E">
+                  <span style="font-family: 'JetBrains Mono', monospace; font-size: 10.5px; color: #4F6283; flex-shrink: 0">{{r.key}}</span>
+                  <span style="font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis" title="{{r.title}}">{{r.title}}</span>
+                  <sc-if value="{{r.hasNote}}" hint-placeholder-val="{{ false }}">
+                    <svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="#4F6283" stroke-width="1.4" style="flex-shrink: 0" role="img" aria-label="메모 있음"><path d="M2 2.5h8v5.5H5L3 10V8H2z"></path></svg>
+                  </sc-if>
+                </button>
+                <sc-if value="{{r.overPlan}}" hint-placeholder-val="{{ false }}">
+                  <span style="flex-shrink: 0; font-size: 10.5px; font-weight: 700; color: #9B1C1C; background: #FDE8E8; border: 1px solid #E8A5A5; border-radius: 4px; padding: 0 5px; white-space: nowrap">계획 초과</span>
+                </sc-if>
+                <button type="button" onClick="{{r.toggleMenu}}" aria-label="{{r.groupLabel}}" style="{{r.chipStyle}}">{{r.groupName}}</button>
+                <span style="font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #33445E; flex-shrink: 0; width: 30px; text-align: right">{{r.done}}/{{r.total}}</span>
+              </div>
+              <sc-for list="{{r.cells}}" as="c" hint-placeholder-count="4">
+                <div style="{{c.style}}"></div>
+              </sc-for>
+              <sc-if value="{{r.onScreen}}" hint-placeholder-val="{{ true }}">
+                <button type="button" onClick="{{r.select}}" onMouseEnter="{{r.enter}}" onFocus="{{r.enter}}" onPointerDown="{{r.moveStart}}" onPointerMove="{{dragMove}}" onPointerUp="{{dragEnd}}" aria-label="{{r.barLabel}}" style="{{r.barStyle}}">
+                  <span onPointerDown="{{r.leftStart}}" title="시작 주 조정" style="width: 10px; align-self: stretch; cursor: ew-resize; display: flex; align-items: center; justify-content: center; flex-shrink: 0" aria-hidden="true"><span style="width: 2px; height: 12px; border-radius: 1px; background: currentColor; opacity: .55"></span></span>
+                  <span style="font-family: 'JetBrains Mono', monospace; font-size: 10.5px; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden">{{r.done}}/{{r.total}}</span>
+                  <sc-if value="{{r.hasDeploy}}" hint-placeholder-val="{{ true }}">
+                    <span style="display: flex; align-items: center; gap: 5px; flex-shrink: 0; font-family: 'JetBrains Mono', monospace; font-size: 10.5px; font-weight: 700">
+                      <span style="width: 6px; height: 6px; background: currentColor; transform: rotate(45deg)" aria-hidden="true"></span>{{r.deploy}}
+                    </span>
+                  </sc-if>
+                  <span onPointerDown="{{r.rightStart}}" title="종료 주 조정" style="width: 10px; align-self: stretch; cursor: ew-resize; display: flex; align-items: center; justify-content: center; flex-shrink: 0" aria-hidden="true"><span style="width: 2px; height: 12px; border-radius: 1px; background: currentColor; opacity: .55"></span></span>
+                </button>
+              </sc-if>
+              <sc-if value="{{r.hasMark}}" hint-placeholder-val="{{ false }}">
+                <span style="{{r.markStyle}}">{{r.markText}}</span>
+              </sc-if>
+
+              <sc-if value="{{r.hovered}}" hint-placeholder-val="{{ false }}">
+                <div style="position: absolute; top: 30px; left: 470px; z-index: 30; width: 340px; background: #FFFFFF; border: 1px solid #C2CDDC; border-radius: 8px; box-shadow: 0 10px 28px rgba(16,27,46,.16); padding: 12px 14px">
+                  <div style="display: flex; justify-content: space-between; gap: 8px; align-items: baseline">
+                    <span style="font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #4F6283">{{r.key}}</span>
+                    <span style="{{r.chip}}">{{r.rawStatus}}</span>
+                  </div>
+                  <div style="font-weight: 700; font-size: 13.5px; margin-top: 2px">{{r.title}}</div>
+                  <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 8px; padding: 6px 0; border-top: 1px solid #E4E9F0; border-bottom: 1px solid #E4E9F0">
+                    <div><div style="font-size: 11px; color: #4F6283">생성일</div><div style="font-family: 'JetBrains Mono', monospace; font-size: 11.5px">{{r.created}}</div></div>
+                    <div><div style="font-size: 11px; color: #4F6283">시작일</div><div style="font-family: 'JetBrains Mono', monospace; font-size: 11.5px">{{r.started}}</div></div>
+                    <div><div style="font-size: 11px; color: #4F6283">{{r.deployLabel}}</div><div style="font-family: 'JetBrains Mono', monospace; font-size: 11.5px">{{r.deployFull}}</div></div>
+                  </div>
+                  <sc-for list="{{r.subs}}" as="s" hint-placeholder-count="3">
+                    <div style="display: grid; grid-template-columns: 60px minmax(0, 1fr) 64px; gap: 6px; padding: 3px 0; align-items: center">
+                      <span style="font-family: 'JetBrains Mono', monospace; font-size: 10.5px; color: #33445E">{{s.type}}</span>
+                      <span>{{s.who}}</span>
+                      <span style="{{s.style}}">{{s.st}}</span>
+                    </div>
+                  </sc-for>
+                </div>
+              </sc-if>
+              <sc-if value="{{r.menuOpen}}" hint-placeholder-val="{{ false }}">
+                <div style="position: absolute; top: 30px; left: 220px; z-index: 40; width: 230px; background: #FFFFFF; border: 1px solid #C2CDDC; border-radius: 8px; box-shadow: 0 10px 28px rgba(16,27,46,.18); padding: 6px">
+                  <div style="font-size: 11px; color: #4F6283; padding: 4px 6px">그룹 지정</div>
+                  <sc-for list="{{r.groupOpts}}" as="o" hint-placeholder-count="3">
+                    <button type="button" onClick="{{o.pick}}" style="width: 100%; display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 6px; border: 0; background: transparent; border-radius: 4px; cursor: pointer; text-align: left; color: #101B2E; font-size: 12.5px">
+                      <span style="{{o.dotStyle}}" aria-hidden="true"></span>
+                      <span style="flex: 1">{{o.name}}</span>
+                      <span style="color: #14706B; font-weight: 700">{{o.checkMark}}</span>
+                    </button>
+                  </sc-for>
+                  <div style="display: flex; gap: 4px; padding: 6px; border-top: 1px solid #EEF2F7; margin-top: 4px">
+                    <input type="text" aria-label="새 그룹 이름" placeholder="새 그룹 이름" value="{{r.newName}}" onChange="{{r.setNewName}}" style="flex: 1; min-width: 0; height: 28px; border: 1px solid #C2CDDC; border-radius: 4px; padding: 0 8px; font-family: inherit; font-size: 12px">
+                    <button type="button" onClick="{{r.createGroup}}" style="height: 28px; padding: 0 10px; border: 0; border-radius: 4px; background: #14706B; color: #FFFFFF; font-size: 12px; font-weight: 600; cursor: pointer">추가</button>
+                  </div>
+                  <sc-if value="{{r.hasGroup}}" hint-placeholder-val="{{ false }}">
+                    <button type="button" onClick="{{r.clearGroup}}" style="width: 100%; height: 28px; border: 0; border-top: 1px solid #EEF2F7; background: transparent; color: #4F6283; font-size: 12px; cursor: pointer; text-align: left; padding: 0 6px">그룹에서 빼기</button>
+                  </sc-if>
+                </div>
+              </sc-if>
+            </div>
+            </sc-if>
+          </sc-for>
+
+          <div style="padding: 8px 14px; font-size: 11.5px; color: #4F6283; border-top: 1px solid #D8E0EA; display: flex; flex-wrap: wrap; gap: 4px 18px">
+            <span>왼쪽 손잡이를 끌어 순번 변경</span>
+            <span>박스를 끌어 계획 주간 이동 · 박스 양 끝을 끌어 기간 조정 (툴에만 저장)</span>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
+    <section style="background: #FFFFFF; border: 1px solid #D8E0EA; border-radius: 8px; padding: 14px 16px; flex: 3 1 520px; min-width: 0">
+      <div style="display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 4px 12px">
+        <h2 style="margin: 0; font-size: 14px; font-weight: 700">하위 작업 담당자별 부하</h2>
+        <span style="font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #14706B">W49 · 11/30–12/4</span>
+      </div>
+      <p style="margin: 2px 0 10px; font-size: 11.5px; color: #4F6283">이번 주에 걸친 작업의 하위 작업 · 막대는 진행 중(실부하)만 · 이름을 누르면 해당 작업만 강조</p>
+      <div style="display: grid; grid-template-columns: 72px minmax(0, 1fr) 44px 44px 44px 44px; gap: 8px; padding: 0 0 4px; border-bottom: 1px solid #E4E9F0; font-size: 10.5px; color: #4F6283; text-align: right">
+        <span style="text-align: left">담당자</span><span style="text-align: left; color: #173E8C; font-weight: 600">진행 중</span><span>QA 대기</span><span>할 일</span><span>완료</span><span>이슈 아님</span>
+      </div>
+      <sc-for list="{{load}}" as="l" hint-placeholder-count="7">
+        <button type="button" onClick="{{l.pick}}" style="{{l.rowStyle}}">
+          <span style="font-size: 12.5px; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{l.name}}</span>
+          <span style="display: flex; align-items: center; gap: 6px; min-width: 0">
+            <span style="{{l.barStyle}}"></span>
+            <span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 700; color: #173E8C">{{l.prog}}</span>
+          </span>
+          <span style="font-family: 'JetBrains Mono', monospace; font-size: 11.5px; text-align: right; color: #2E5FC2">{{l.qa}}</span>
+          <span style="font-family: 'JetBrains Mono', monospace; font-size: 11.5px; text-align: right; color: #33445E">{{l.todo}}</span>
+          <span style="font-family: 'JetBrains Mono', monospace; font-size: 11.5px; text-align: right; color: #0E4F4B">{{l.done}}</span>
+          <span style="font-family: 'JetBrains Mono', monospace; font-size: 11.5px; text-align: right; color: #6B7A93">{{l.nope}}</span>
+        </button>
+      </sc-for>
+      <p style="margin: 8px 0 0; font-size: 11px; color: #4F6283">QA 대기·할 일은 대기열, 완료·이슈 아님은 참고 수치로 부하에서 제외</p>
+    </section>
+
+    <section style="background: #F7F9FC; border: 1px solid #D8E0EA; border-radius: 8px; padding: 14px 16px; flex: 2 1 320px; min-width: 0">
+      <div style="display: flex; justify-content: space-between; align-items: baseline">
+        <h2 style="margin: 0; font-size: 14px; font-weight: 700; color: #33445E">이슈 아님 보관함</h2>
+        <span style="font-size: 11.5px; color: #4F6283">2건</span>
+      </div>
+      <p style="margin: 2px 0 8px; font-size: 11.5px; color: #4F6283">타임라인에서 빠진 작업 · 지라에서 삭제된 작업은 여기에도 안 보임</p>
+      <div style="padding: 7px 0; border-top: 1px solid #E4E9F0">
+        <div style="display: flex; gap: 6px; align-items: baseline">
+          <span style="font-family: 'JetBrains Mono', monospace; font-size: 10.5px; color: #4F6283; flex-shrink: 0">PNB-2244</span>
+          <span style="font-weight: 600; color: #33445E; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">인터넷 상품 상세 노출 순서 변경</span>
+          <span style="font-family: 'JetBrains Mono', monospace; font-size: 10.5px; color: #4F6283; margin-left: auto; flex-shrink: 0">11/28</span>
+        </div>
+        <div style="font-size: 11.5px; color: #4F6283; margin-top: 1px">메모: 운영팀 요청 철회</div>
+      </div>
+      <div style="padding: 7px 0; border-top: 1px solid #E4E9F0">
+        <div style="display: flex; gap: 6px; align-items: baseline">
+          <span style="font-family: 'JetBrains Mono', monospace; font-size: 10.5px; color: #4F6283; flex-shrink: 0">PNB-2236</span>
+          <span style="font-weight: 600; color: #33445E; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">렌탈 상품 엑셀 일괄 등록</span>
+          <span style="font-family: 'JetBrains Mono', monospace; font-size: 10.5px; color: #4F6283; margin-left: auto; flex-shrink: 0">11/24</span>
+        </div>
+        <div style="font-size: 11.5px; color: #4F6283; margin-top: 1px">메모: 일괄 판매중지 작업으로 흡수</div>
+      </div>
+    </section>
+    </div>
+    </div>
+
+    <sc-if value="{{hasSelection}}" hint-placeholder-val="{{ false }}">
+      <aside style="flex: 1 1 320px; max-width: 400px; min-width: 0">
+        <section style="background: #FFFFFF; border: 1px solid #D8E0EA; border-radius: 8px; padding: 14px 16px">
+          <div style="display: flex; justify-content: space-between; align-items: center">
+            <span style="display: flex; align-items: center; gap: 6px"><span style="{{sel.typeStyle}}">{{sel.typeLabel}}</span><span style="font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #4F6283">{{sel.key}}</span></span>
+            <button type="button" onClick="{{closeDetail}}" aria-label="상세 닫기" style="width: 30px; height: 30px; border: 0; background: transparent; cursor: pointer; color: #33445E">
+              <svg width="13" height="13" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 3l8 8M11 3l-8 8"></path></svg>
+            </button>
+          </div>
+          <h2 style="margin: 0; font-size: 15px; font-weight: 700; line-height: 1.4">{{sel.title}}</h2>
+          <div style="display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap; align-items: center">
+            <span style="{{sel.chip}}">{{sel.rawStatus}}</span>
+            <span style="font-size: 11px; padding: 2px 8px; border-radius: 10px; background: #EEF2F7; color: #33445E">순번 {{sel.rank}}</span>
+            <a href="#" style="font-size: 11.5px; margin-left: auto">지라에서 열기</a>
+          </div>
+
+          <div style="display: grid; grid-template-columns: 84px minmax(0, 1fr) 30px; gap: 5px 10px; margin-top: 12px; align-items: center">
+            <span style="color: #4F6283">기획 담당</span><span>{{sel.owner}}</span><span style="font-size: 10.5px; color: #4F6283; text-align: right">지라</span>
+            <span style="color: #4F6283">생성일</span><span style="font-family: 'JetBrains Mono', monospace">{{sel.created}}</span><span style="font-size: 10.5px; color: #4F6283; text-align: right">지라</span>
+            <span style="color: #4F6283">시작일</span><span style="font-family: 'JetBrains Mono', monospace">{{sel.started}}</span><span style="font-size: 10.5px; color: #4F6283; text-align: right">지라</span>
+            <span style="color: #4F6283">{{sel.deployLabel}}</span><span style="font-family: 'JetBrains Mono', monospace">{{sel.deployFull}}</span><span style="font-size: 10.5px; color: #4F6283; text-align: right">지라</span>
+            <span style="color: #4F6283">지라 스프린트</span><span>{{sel.sprintText}}</span><span style="font-size: 10.5px; color: #4F6283; text-align: right">지라</span>
+            <span style="color: #4F6283">계획 주간</span><span style="font-family: 'JetBrains Mono', monospace; color: #14706B; font-weight: 600">{{sel.plan}}</span><span style="font-size: 10.5px; color: #14706B; text-align: right; font-weight: 600">툴</span>
+          </div>
+
+          <div style="margin-top: 12px; font-size: 11px; color: #4F6283">하위 작업 {{sel.done}}/{{sel.total}}</div>
+          <sc-for list="{{sel.subs}}" as="s" hint-placeholder-count="3">
+            <div style="display: grid; grid-template-columns: 60px minmax(0, 1fr) 64px; gap: 6px; padding: 4px 0; border-top: 1px solid #EEF2F7; align-items: center">
+              <span style="font-family: 'JetBrains Mono', monospace; font-size: 10.5px; color: #33445E">{{s.type}}</span>
+              <span>{{s.who}}</span>
+              <span style="{{s.style}}">{{s.st}}</span>
+            </div>
+          </sc-for>
+
+          <h3 style="margin: 16px 0 6px; font-size: 12.5px; font-weight: 700">메모</h3>
+          <sc-for list="{{sel.comments}}" as="cm" hint-placeholder-count="2">
+            <div style="padding: 6px 10px; background: #F7F9FC; border-radius: 6px; margin-bottom: 5px">
+              <span style="font-family: 'JetBrains Mono', monospace; font-size: 10.5px; color: #4F6283">{{cm.at}}</span>
+              <div style="margin-top: 1px">{{cm.text}}</div>
+            </div>
+          </sc-for>
+          <label for="cmt" style="display: block; font-size: 11px; color: #4F6283; margin-top: 6px">메모 추가</label>
+          <textarea id="cmt" rows="2" placeholder="우선순위 판단 근거, 막힌 지점 등" style="width: 100%; box-sizing: border-box; margin-top: 4px; border: 1px solid #C2CDDC; border-radius: 6px; padding: 6px 10px; font-family: inherit; font-size: 12.5px; resize: vertical"></textarea>
+          <div style="display: flex; justify-content: flex-end; margin-top: 6px">
+            <button type="button" style="height: 30px; padding: 0 14px; border: 0; border-radius: 6px; background: #14706B; color: #FFFFFF; font-weight: 600; cursor: pointer">저장</button>
+          </div>
+        </section>
+      </aside>
+    </sc-if>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.drag = null;
+    this.justDragged = false;
+    this.state = {
+      order: ['t5', 't10', 't1', 't2', 't9', 't4', 't3', 't11', 't6', 't12', 't7', 't13', 't8', 't14'],
+      starred: { t5: true, t1: true, t10: true },
+      plans: {},
+      preview: null,
+      dragBar: null,
+      win: 0,
+      hovered: null,
+      selected: null,
+      picked: null,
+      dragId: null,
+      overId: null,
+      view: 'order',
+      groups: {
+        g1: { id: 'g1', name: '렌탈 상품 개편', color: '#B4237A' },
+        g2: { id: 'g2', name: '인터넷 상품', color: '#0E7490' },
+        g3: { id: 'g3', name: '정책 이관', color: '#7C3AED' }
+      },
+      assign: { t1: 'g1', t7: 'g1', t14: 'g1', t2: 'g2', t13: 'g2', t6: 'g2', t3: 'g3', t11: 'g3' },
+      menuFor: null,
+      newName: '',
+      showDone: true
+    };
+  }
+  renderVals() {
+    var S = this.state;
+    var self = this;
+    var NOW = 1;
+    var VIS = 4;
+    var LEFT = 460;
+    var ALL = [
+      { label: 'W48', range: '11/23–11/27', from: '2026.11.23', to: '11.27' },
+      { label: 'W49', range: '11/30–12/4', from: '2026.11.30', to: '12.04' },
+      { label: 'W50', range: '12/7–12/11', from: '2026.12.07', to: '12.11' },
+      { label: 'W51', range: '12/14–12/18', from: '2026.12.14', to: '12.18' },
+      { label: 'W52', range: '12/21–12/25', from: '2026.12.21', to: '12.25' },
+      { label: 'W01', range: '12/28–1/1', from: '2026.12.28', to: '01.01' },
+      { label: 'W02', range: '1/4–1/8', from: '2027.01.04', to: '01.08' },
+      { label: 'W03', range: '1/11–1/15', from: '2027.01.11', to: '01.15' }
+    ];
+    var win = S.win;
+    var weeks = [];
+    for (var k = 0; k < VIS; k++) {
+      var w = ALL[win + k];
+      var now = win + k === NOW;
+      weeks.push({ label: now ? w.label + ' · 이번 주' : w.label, range: w.range,
+        headStyle: 'padding: 6px 10px; border-left: 1px solid #E4E9F0; white-space: nowrap; ' + (now ? 'background: #DDEFEA; color: #0E4F4B; box-shadow: inset 0 -2px 0 #14706B;' : 'color: #101B2E;') });
+    }
+    var periodText = ALL[win].from + ' — ' + ALL[win + VIS - 1].to + ' · ' + VIS + '주';
+    var cellsFor = function () {
+      var out = [];
+      for (var k2 = 0; k2 < VIS; k2++) out.push({ style: 'grid-row: 1; grid-column: ' + (k2 + 2) + '; border-left: 1px solid #EEF2F7; ' + (win + k2 === NOW ? 'background: rgba(20,112,107,.07);' : '') });
+      return out;
+    };
+    var STATUS = {
+      todo: { bg: '#F1F4F8', bd: '#8A9AB3', tx: '#33445E' },
+      prog: { bg: '#2E5FC2', bd: '#2E5FC2', tx: '#FFFFFF' },
+      qa: { bg: '#DCE8FB', bd: '#2E5FC2', tx: '#173E8C' },
+      done: { bg: '#E6F2EF', bd: '#7FB5AD', tx: '#0E4F4B' }
+    };
+    var SUB = {
+      '완료': 'color: #0E4F4B; font-weight: 600; font-size: 11px; text-align: right;',
+      '진행 중': 'color: #173E8C; font-weight: 600; font-size: 11px; text-align: right;',
+      'QA 대기': 'color: #2E5FC2; font-weight: 600; font-size: 11px; text-align: right;',
+      '해야 할 일': 'color: #4F6283; font-size: 11px; text-align: right;',
+      '이슈 아님': 'color: #6B7A93; font-size: 11px; text-align: right; text-decoration: line-through;'
+    };
+    function sub(type, who, st) { return { type: type, who: who, st: st }; }
+    var T = {
+      t5: { key: 'PNB-2190', title: '문자·알림톡 발송결과 조회 성능 개선', owner: '김아라', st: 'qa', raw: '# QA 대기', start: 0, span: 2, deploy: '12/3', deployFull: '2026-12-03', created: '2026-10-20', started: '2026-11-09',
+        subs: [sub('BE', '박영철', '완료'), sub('FE', '유가람', '완료'), sub('QA', '[QA]', 'QA 대기')], comments: [{ at: '12/1', text: '수요일 배포 전 QA 최우선.' }] },
+      t10: { key: 'PNB-2271', type: 'bug', title: '업체 정보 일괄 수정 오류', owner: '최세영', st: 'prog', raw: '# 개발 진행 중', start: 0, span: 1, deploy: '12/3', deployFull: '2026-12-03', created: '2026-11-27', started: '2026-11-30',
+        subs: [sub('BE', '박영철', '진행 중'), sub('QA', '[QA]', '해야 할 일')], comments: [] },
+      t1: { key: 'PNB-2201', title: '렌탈 상품 관리 화면 개발 — 브랜드·렌탈업체 설정, 상품 등록, 카테고리별 코드 입력', owner: '김아라', st: 'prog', raw: '# 개발 진행 중', start: 0, span: 3, deploy: '12/10', deployFull: '2026-12-10', created: '2026-10-28', started: '2026-11-16',
+        subs: [sub('Planning', '최세영', '완료'), sub('BE', '박영철', '진행 중'), sub('BE', '[BE 2]', '진행 중'), sub('FE', '유가람', '진행 중'), sub('QA', '[QA]', '해야 할 일')], comments: [{ at: '11/30', text: '12/10 배포 고정. 할인카드 설정은 별도 작업으로 분리.' }] },
+      t2: { key: 'PNB-2240', title: '인터넷 태그 구조 개발', owner: '김아라', st: 'prog', raw: '# 개발 진행 중', start: 1, span: 3, deploy: '12/17', deployFull: '2026-12-17', created: '2026-11-05', started: '2026-11-30',
+        subs: [sub('Planning', '김아라', '완료'), sub('BE', '박영철', '진행 중'), sub('BE', '[BE 3]', '이슈 아님'), sub('FE', '유가람', '해야 할 일'), sub('QA', '[QA]', '해야 할 일')], comments: [] },
+      t9: { key: 'PNB-2268', title: '[BizTunnel] 발송 실패 알림 개선', owner: '김아라', st: 'prog', raw: '# 개발 진행 중', start: 1, span: 2, deploy: '12/9', deployFull: '2026-12-09', created: '2026-11-18', started: '2026-11-30',
+        subs: [sub('Planning', '김아라', '완료'), sub('BE', '[BE 3]', '진행 중'), sub('QA', '[QA]', '해야 할 일')], comments: [] },
+      t4: { key: 'PNB-2260', title: '상담사 CRM 메뉴 관리 화면 개편', owner: '최세영', st: 'prog', raw: '# 디자인 진행 중', start: 0, span: 2, deploy: '', deployFull: '미정', created: '2026-11-03', started: '2026-11-23',
+        subs: [sub('Planning', '최세영', '완료'), sub('Design', '장재혁', '진행 중'), sub('FE', '유가람', '해야 할 일')], comments: [] },
+      t3: { key: 'PNB-2255', title: '정책 관리 화면 관리자 사이트 이관 (상부점·사은품·상품권)', owner: '김아라', st: 'prog', raw: '# 개발 진행 중', start: 1, span: 4, deploy: '', deployFull: '미정', created: '2026-11-10', started: '2026-11-30',
+        subs: [sub('Planning', '김아라', '완료'), sub('BE', '[BE 3]', '진행 중'), sub('FE', '유가람', '해야 할 일')], comments: [] },
+      t11: { key: 'PNB-2262', title: '상품권 정책 화면 디자인', owner: '김아라', st: 'prog', raw: '# 디자인 진행 중', start: 1, span: 2, deploy: '', deployFull: '미정', created: '2026-11-20', started: '2026-12-01',
+        subs: [sub('Design', '장재혁', '진행 중')], comments: [] },
+      t6: { key: 'PNB-2230', title: '인터넷 상품 운영 대행', owner: '최세영', st: 'prog', raw: '# 기획 진행 중', start: 0, span: 6, deploy: '', deployFull: '미정', created: '2026-09-14', started: '2026-09-14',
+        subs: [sub('Planning', '최세영', '진행 중'), sub('BE', '[BE 2]', '진행 중')], comments: [] },
+      t12: { key: 'PNB-2273', title: '역할 권한 매트릭스 정리', owner: '김아라', st: 'todo', raw: '할 일', start: 2, span: 2, deploy: '', deployFull: '미정', created: '2026-11-26', started: '—',
+        subs: [sub('Planning', '김아라', '해야 할 일'), sub('BE', '[BE 2]', '해야 할 일')], comments: [] },
+      t7: { key: 'PNB-2275', title: '렌탈 상품 일괄 판매중지·재개', owner: '최세영', st: 'todo', raw: '할 일', start: 3, span: 2, deploy: '', deployFull: '미정', created: '2026-11-25', started: '—',
+        subs: [sub('Planning', '최세영', '해야 할 일'), sub('BE', '미배정', '해야 할 일')], comments: [] },
+      t13: { key: 'PNB-2280', title: '인터넷 요금 비교표 노출 개선', owner: '최세영', st: 'todo', raw: '할 일', start: 4, span: 2, deploy: '', deployFull: '미정', created: '2026-11-28', started: '—',
+        subs: [sub('Planning', '최세영', '해야 할 일')], comments: [] },
+      t8: { key: 'PNB-2180', title: '업체 검색 고유번호·약어 추가', owner: '김아라', st: 'done', raw: '# 최종 완료', start: 0, span: 1, deploy: '11/26', deployFull: '2026-11-26', created: '2026-10-30', started: '2026-11-17',
+        subs: [sub('BE', '박영철', '완료'), sub('FE', '유가람', '완료'), sub('QA', '[QA]', '완료')], comments: [] },
+      t14: { key: 'PNB-2185', title: '상품 이미지 다중 업로드 복구', owner: '김아라', st: 'done', raw: '# 최종 완료', start: 0, span: 1, deploy: '11/27', deployFull: '2026-11-27', created: '2026-11-04', started: '2026-11-18',
+        subs: [sub('BE', '박영철', '완료'), sub('FE', '유가람', '완료')], comments: [] }
+    };
+    Object.keys(T).forEach(function (id) {
+      var t = T[id];
+      t.total = t.subs.filter(function (s) { return s.st !== '이슈 아님'; }).length;
+      t.done = t.subs.filter(function (s) { return s.st === '완료'; }).length;
+      var p = (S.preview && S.preview.id === id) ? S.preview : S.plans[id];
+      if (p) { t.start = p.start; t.span = p.span; }
+    });
+    var visible = S.order.filter(function (id) { return S.showDone || T[id].st !== 'done'; });
+    var subRows = function (t) {
+      return t.subs.map(function (s) { return { type: s.type, who: s.who, st: s.st, style: SUB[s.st] }; });
+    };
+    var chip = function (c) {
+      return 'font-size: 10.5px; font-weight: 600; padding: 1px 7px; border-radius: 9px; white-space: nowrap; background: ' + c.bg + '; color: ' + c.tx + '; border: 1px solid ' + c.bd + ';';
+    };
+    var star = function (id) { return !!S.starred[id]; };
+    var PAL = ['#B4237A', '#0E7490', '#7C3AED', '#4D7C0F', '#A16207', '#BE123C'];
+    var groupList = Object.keys(S.groups).map(function (k3) { return S.groups[k3]; });
+    var assignTo = function (tid, gid) {
+      var as = Object.assign({}, self.state.assign);
+      if (gid) as[tid] = gid; else delete as[tid];
+      self.setState({ assign: as, menuFor: null });
+    };
+    var startBar = function (id, mode) {
+      return function (e) {
+        if (e.button !== undefined && e.button !== 0) return;
+        if (e.stopPropagation) e.stopPropagation();
+        var el = e.currentTarget;
+        var row = el && el.closest ? el.closest('[data-row]') : null;
+        var width = row ? row.getBoundingClientRect().width : 960;
+        var t = T[id];
+        self.drag = { id: id, mode: mode, x0: e.clientX, colW: (width - LEFT) / VIS, s0: t.start, n0: t.span, moved: false };
+        try { el.setPointerCapture(e.pointerId); } catch (x) {}
+        self.setState({ dragBar: id, hovered: null, preview: { id: id, start: t.start, span: t.span } });
+      };
+    };
+    var dragMove = function (e) {
+      var d = self.drag;
+      if (!d) return;
+      var dx = e.clientX - d.x0;
+      if (Math.abs(dx) > 3) d.moved = true;
+      var dw = Math.round(dx / d.colW);
+      var ns = d.s0, nn = d.n0;
+      if (d.mode === 'move') { ns = Math.max(0, Math.min(ALL.length - d.n0, d.s0 + dw)); }
+      else if (d.mode === 'l') { ns = Math.max(0, Math.min(d.s0 + d.n0 - 1, d.s0 + dw)); nn = d.n0 + (d.s0 - ns); }
+      else { nn = Math.max(1, Math.min(ALL.length - d.s0, d.n0 + dw)); }
+      var p = self.state.preview;
+      if (!p || p.start !== ns || p.span !== nn) self.setState({ preview: { id: d.id, start: ns, span: nn } });
+    };
+    var dragEnd = function () {
+      var d = self.drag;
+      if (!d) return;
+      self.drag = null;
+      self.justDragged = d.moved;
+      var p = self.state.preview;
+      var plans = Object.assign({}, self.state.plans);
+      if (p && d.moved) plans[d.id] = { start: p.start, span: p.span };
+      self.setState({ plans: plans, preview: null, dragBar: null });
+    };
+    var rows = visible.map(function (id, i) {
+      var t = T[id];
+      var c = STATUS[t.st];
+      var hov = S.hovered === id;
+      var sel = S.selected === id;
+      var dim = S.picked && !t.subs.some(function (s) { return s.who === S.picked && s.st !== '완료' && s.st !== '이슈 아님'; });
+      var fromIdx = S.dragId ? visible.indexOf(S.dragId) : -1;
+      var over = S.overId === id && S.dragId && S.dragId !== id;
+      var dragging = S.dragId === id;
+      var overLine = over ? (fromIdx < i ? ' box-shadow: inset 0 -2px 0 #14706B;' : ' box-shadow: inset 0 2px 0 #14706B;') : '';
+      var gid = S.assign[id];
+      var g = gid ? S.groups[gid] : null;
+      var menuOpen = S.menuFor === id;
+      var s0 = t.start, e0 = t.start + t.span;
+      var vs = Math.max(s0, win), ve = Math.min(e0, win + VIS);
+      var onScreen = ve > vs;
+      var cutL = s0 < win, cutR = e0 > win + VIS;
+      var markText = '', markStyle = '';
+      if (!onScreen) {
+        var after = s0 >= win + VIS;
+        markText = after ? ALL[s0].label + ' →' : '← ' + ALL[e0 - 1].label;
+        markStyle = 'grid-row: 1; grid-column: ' + (after ? VIS + 1 : 2) + '; align-self: center; justify-self: ' + (after ? 'end' : 'start') + '; margin: 0 8px; font-family: \'JetBrains Mono\', monospace; font-size: 11px; color: #4F6283; z-index: 2;';
+      }
+      var barActive = hov || sel || S.dragBar === id;
+      return {
+        isTask: true, isHeader: false, id: id,
+        groupName: g ? g.name : '+', hasGroup: !!g, menuOpen: menuOpen,
+        groupLabel: g ? '그룹 ' + g.name + ', 변경' : '그룹 지정',
+        chipStyle: g ? 'flex-shrink: 0; max-width: 96px; height: 18px; padding: 0 7px; border-radius: 9px; font-size: 10.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; color: ' + g.color + '; background: ' + g.color + '1A; border: 1px solid ' + g.color + '66;' : 'flex-shrink: 0; width: 18px; height: 18px; padding: 0; border-radius: 9px; font-size: 12px; line-height: 1; cursor: pointer; color: #8A9AB3; background: transparent; border: 1px dashed #B7C3D4;',
+        toggleMenu: function () { self.setState({ menuFor: menuOpen ? null : id, newName: '', hovered: null }); },
+        groupOpts: menuOpen ? groupList.map(function (g2) {
+          return { name: g2.name, checkMark: gid === g2.id ? '✓' : '', dotStyle: 'width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; background: ' + g2.color + ';', pick: function () { assignTo(id, g2.id); } };
+        }) : [],
+        clearGroup: function () { assignTo(id, null); },
+        newName: S.newName,
+        setNewName: function (e) { self.setState({ newName: e.target.value }); },
+        createGroup: function () {
+          var nm = (self.state.newName || '').trim();
+          if (!nm) return;
+          var nid = 'g' + Date.now();
+          var gs = Object.assign({}, self.state.groups);
+          gs[nid] = { id: nid, name: nm, color: PAL[Object.keys(gs).length % PAL.length] };
+          var as = Object.assign({}, self.state.assign);
+          as[id] = nid;
+          self.setState({ groups: gs, assign: as, menuFor: null, newName: '' });
+        },
+        key: t.key, title: t.title, rank: i + 1, done: t.done, total: t.total,
+        rawStatus: t.raw, chip: chip(c), deploy: t.deploy, deployFull: t.deployFull, hasDeploy: !!t.deploy,
+        deployLabel: t.st === 'done' ? '배포 완료일' : '배포 예정일',
+        created: t.created, started: t.started, hovered: hov && !S.dragId && !S.menuFor && !S.dragBar, subs: subRows(t), hasNote: t.comments.length > 0,
+        onScreen: onScreen, overPlan: t.st !== 'done' && t.start + t.span - 1 < NOW, hasMark: !onScreen, markText: markText, markStyle: markStyle,
+        barLabel: t.title + ', ' + ALL[s0].label + '부터 ' + t.span + '주, 상태 ' + t.raw,
+        starFill: star(id) ? '#E08A00' : 'none', starStroke: star(id) ? '#B86E00' : '#A3B0C2',
+        rowStyle: 'display: grid; grid-template-columns: ' + LEFT + 'px repeat(' + VIS + ', minmax(0, 1fr)); position: relative; height: 32px; border-bottom: 1px solid #EEF2F7; ' + (sel ? 'background: #F4FAF8; box-shadow: inset 3px 0 0 #14706B;' : '') + (hov || menuOpen || S.dragBar === id ? 'z-index: 20;' : '') + (dim ? 'opacity: .3;' : '') + (dragging ? 'opacity: .4;' : '') + overLine,
+        cells: cellsFor(),
+        barStyle: 'grid-row: 1; grid-column: ' + (vs - win + 2) + ' / span ' + Math.max(1, ve - vs) + '; align-self: center; z-index: 2; margin: 0 ' + (cutR ? '0' : '4px') + ' 0 ' + (cutL ? '0' : '4px') + '; height: 22px; display: flex; align-items: center; gap: 5px; padding: 0; border-radius: ' + (cutL ? '0' : '4px') + ' ' + (cutR ? '0' : '4px') + ' ' + (cutR ? '0' : '4px') + ' ' + (cutL ? '0' : '4px') + '; cursor: ' + (S.dragBar === id ? 'grabbing' : 'grab') + '; touch-action: none; user-select: none; text-align: left; min-width: 0; overflow: hidden; background: ' + c.bg + '; color: ' + c.tx + '; border: 1px solid ' + c.bd + ';' + (barActive ? ' box-shadow: 0 0 0 2px ' + (t.st === 'prog' ? '#9DB6EA' : c.bd) + ';' : ''),
+        moveStart: startBar(id, 'move'), leftStart: startBar(id, 'l'), rightStart: startBar(id, 'r'),
+        dragStart: function (e) {
+          try { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', id); } catch (x) {}
+          self.setState({ dragId: id, hovered: null });
+        },
+        dragOver: function (e) {
+          if (!self.state.dragId) return;
+          if (e && e.preventDefault) e.preventDefault();
+          if (self.state.overId !== id) self.setState({ overId: id });
+        },
+        drop: function (e) {
+          if (e && e.preventDefault) e.preventDefault();
+          var from = self.state.dragId;
+          if (!from || from === id) { self.setState({ dragId: null, overId: null }); return; }
+          var o = self.state.order.slice();
+          var a = o.indexOf(from);
+          var b = o.indexOf(id);
+          o.splice(a, 1);
+          o.splice(b, 0, from);
+          self.setState({ order: o, dragId: null, overId: null });
+        },
+        dragEnd: function () { self.setState({ dragId: null, overId: null }); },
+        toggleStar: function () { var s = Object.assign({}, S.starred); s[id] = !s[id]; self.setState({ starred: s }); },
+        select: function () {
+          if (self.justDragged) { self.justDragged = false; return; }
+          self.setState({ selected: id, hovered: null });
+        },
+        enter: function () { if (!self.drag && S.hovered !== id) self.setState({ hovered: id }); },
+        leave: function () { if (S.hovered === id) self.setState({ hovered: null }); }
+      };
+    });
+    var items = rows;
+    if (S.view === 'group') {
+      var byG = {};
+      rows.forEach(function (r) { var k4 = S.assign[r.id] || '_none'; (byG[k4] = byG[k4] || []).push(r); });
+      var keys = Object.keys(byG).filter(function (k5) { return k5 !== '_none'; });
+      keys.sort(function (a, b) { return byG[a][0].rank - byG[b][0].rank; });
+      if (byG._none) keys.push('_none');
+      items = [];
+      keys.forEach(function (k6) {
+        var g = k6 === '_none' ? null : S.groups[k6];
+        var color = g ? g.color : '#8A9AB3';
+        var mem = byG[k6];
+        var minS = 99, maxE = 0;
+        mem.forEach(function (m) { var t = T[m.id]; minS = Math.min(minS, t.start); maxE = Math.max(maxE, t.start + t.span); });
+        var bvs = Math.max(minS, win), bve = Math.min(maxE, win + VIS);
+        items.push({
+          isTask: false, isHeader: true, name: g ? g.name : '그룹 없음', count: mem.length,
+          headStyle: 'display: grid; grid-template-columns: ' + LEFT + 'px repeat(' + VIS + ', minmax(0, 1fr)); position: relative; height: 28px; background: #F7F9FC; border-top: 1px solid #D8E0EA; border-bottom: 1px solid #E4E9F0;',
+          swatchStyle: 'width: 10px; height: 10px; border-radius: 3px; flex-shrink: 0; background: ' + color + ';',
+          bandStyle: bve > bvs ? 'grid-row: 1; grid-column: ' + (bvs - win + 2) + ' / span ' + (bve - bvs) + '; align-self: center; z-index: 2; height: 8px; margin: 0 4px; border-radius: 4px; background: ' + color + '55;' : 'display: none;',
+          cells: cellsFor()
+        });
+        items = items.concat(mem);
+      });
+    }
+    var agg = {};
+    Object.keys(T).forEach(function (id) {
+      var t = T[id];
+      if (!((t.start <= NOW && NOW < t.start + t.span) || (t.st !== 'done' && t.start + t.span - 1 < NOW))) return;
+      t.subs.forEach(function (s) {
+        var a = agg[s.who] || (agg[s.who] = { prog: 0, qa: 0, todo: 0, done: 0, nope: 0 });
+        if (s.st === '진행 중') a.prog++;
+        else if (s.st === 'QA 대기') a.qa++;
+        else if (s.st === '완료') a.done++;
+        else if (s.st === '이슈 아님') a.nope++;
+        else a.todo++;
+      });
+    });
+    var maxProg = 1;
+    Object.keys(agg).forEach(function (n) { maxProg = Math.max(maxProg, agg[n].prog); });
+    var fmt = function (n) { return n ? String(n) : '–'; };
+    var load = Object.keys(agg).map(function (n) {
+      var a = agg[n];
+      var picked = S.picked === n;
+      return {
+        name: n, progN: a.prog, waitN: a.qa + a.todo,
+        prog: fmt(a.prog), qa: fmt(a.qa), todo: fmt(a.todo), done: fmt(a.done), nope: fmt(a.nope),
+        barStyle: 'display: block; height: 12px; border-radius: 2px; background: #2E5FC2; flex-shrink: 0; width: ' + Math.round(a.prog / maxProg * 80) + '%;' + (a.prog ? '' : ' display: none;'),
+        rowStyle: 'width: 100%; display: grid; grid-template-columns: 72px minmax(0, 1fr) 44px 44px 44px 44px; gap: 8px; align-items: center; height: 30px; padding: 0 6px; margin: 0 -6px; border: 0; border-bottom: 1px solid #F1F4F8; border-radius: 6px; cursor: pointer; color: #101B2E; box-sizing: content-box; ' + (picked ? 'background: #DDEFEA; box-shadow: inset 0 0 0 1px #14706B;' : 'background: transparent;'),
+        pick: function () { self.setState({ picked: picked ? null : n }); }
+      };
+    }).sort(function (x, y) { return (y.progN - x.progN) || (y.waitN - x.waitN); });
+    var sel = null;
+    if (S.selected) {
+      var st = T[S.selected];
+      var stW = ALL[st.start].label;
+      var endW = ALL[st.start + st.span - 1].label;
+      sel = { key: st.key, typeLabel: st.type === 'bug' ? '버그' : '작업', typeStyle: 'font-size: 10.5px; font-weight: 700; padding: 1px 7px; border-radius: 4px; ' + (st.type === 'bug' ? 'background: #FDE8E8; color: #9B1C1C; border: 1px solid #E8A5A5;' : 'background: #EEF2F7; color: #33445E; border: 1px solid #C9D3E0;'), title: st.title, owner: st.owner, created: st.created, started: st.started, deployFull: st.deployFull,
+        deployLabel: st.st === 'done' ? '배포 완료일' : '배포 예정일',
+        rawStatus: st.raw, chip: chip(STATUS[st.st]), rank: visible.indexOf(S.selected) + 1,
+        plan: st.span === 1 ? stW : stW + ' → ' + endW + ' (' + st.span + '주)', done: st.done, total: st.total, subs: subRows(st), comments: st.comments,
+        sprintText: st.st === 'done' ? 'PNB 2026 w48(11/23-11/27)' : 'PNB 2026 w49(11/30-12/4)' };
+    }
+    var maxWin = ALL.length - VIS;
+    return {
+      weeks: weeks, rows: items, rowCount: rows.length, load: load, periodText: periodText,
+      dragMove: dragMove, dragEnd: dragEnd,
+      prevWeek: function () { self.setState({ win: Math.max(0, self.state.win - 1) }); },
+      nextWeek: function () { self.setState({ win: Math.min(maxWin, self.state.win + 1) }); },
+      thisWeek: function () { self.setState({ win: NOW - 1 }); },
+      viewOrder: function () { self.setState({ view: 'order' }); },
+      viewGroup: function () { self.setState({ view: 'group' }); },
+      orderBtnStyle: 'height: 28px; padding: 0 12px; border: 0; font-size: 12px; cursor: pointer; ' + (S.view === 'order' ? 'background: #101B2E; color: #FFFFFF; font-weight: 600;' : 'background: #FFFFFF; color: #33445E;'),
+      groupBtnStyle: 'height: 28px; padding: 0 12px; border: 0; border-left: 1px solid #D8E0EA; font-size: 12px; cursor: pointer; ' + (S.view === 'group' ? 'background: #101B2E; color: #FFFFFF; font-weight: 600;' : 'background: #FFFFFF; color: #33445E;'),
+      sel: sel || { subs: [], comments: [] }, hasSelection: !!sel,
+      showDone: S.showDone,
+      toggleDone: function () { self.setState({ showDone: !S.showDone }); },
+      closeDetail: function () { self.setState({ selected: null }); }
+    };
+  }
+}
+</script>
+</body>
+</html>

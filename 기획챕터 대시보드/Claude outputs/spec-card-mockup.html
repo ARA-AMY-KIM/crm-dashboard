@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>화면기획서 카드 시안</title>
+<style>
+  /*
+  VOICE: 업무 도구 — 기존 planning-docs 스타일 그대로, 장식 없음
+  IDEA: 실제 specs/index.html 카드를 시안별로 나란히 비교
+  PICTURE: 시안 3종 카드 목록 자체
+  COLOUR and TYPE: 기존 토큰(#145CE6, 그레이 스케일), Pretendard 계열
+  LAYOUT: 시안별 섹션 세로 배치, 880px 폭
+  */
+  :root{
+    color-scheme:light;
+    --primary:#145CE6; --primary-strong:#073894; --primary-tint:#EAF1FD;
+    --g25:#F5F6F7; --g50:#EFEFF1; --g100:#DEE0E3; --g200:#C3C5C9;
+    --g400:#8D8F94; --g500:#73767A; --g600:#5A5C61; --g900:#131314;
+    --radius:6px; --shadow:0 0 2px 0 rgba(0,0,0,.20);
+  }
+  *{box-sizing:border-box;margin:0;padding:0;min-width:0}
+  body{font-family:'Pretendard',-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Noto Sans KR',sans-serif;
+    background:var(--g25);color:var(--g900);line-height:1.6;font-size:16px;padding:48px 20px;-webkit-font-smoothing:antialiased;overflow-x:clip}
+  .wrap{max-width:880px;margin:0 auto}
+  h1{font-size:30px;font-weight:800;letter-spacing:-.02em;line-height:1.2;margin-bottom:8px}
+  .lead{font-size:14px;color:var(--g600);margin-bottom:36px}
+  section{margin-bottom:40px}
+  .opt{display:flex;align-items:baseline;gap:10px;margin-bottom:6px}
+  .opt b{font-size:17px;font-weight:700}
+  .opt span{font-size:13px;color:var(--g500)}
+  .note{font-size:14px;color:var(--g600);margin-bottom:14px}
+  .hub{display:grid;gap:12px}
+  .card{display:block;background:#fff;border:1px solid var(--g100);border-radius:var(--radius);
+    padding:20px 22px;text-decoration:none;color:inherit;box-shadow:var(--shadow);transition:border-color .15s;cursor:pointer}
+  .card:hover{border-color:var(--primary)}
+  .row{display:flex;align-items:baseline;justify-content:space-between;gap:14px}
+  .name{font-size:19px;font-weight:700;color:var(--g900)}
+  .open{font-size:14px;color:var(--g400);white-space:nowrap;flex-shrink:0}
+  .tk{color:var(--primary);font-weight:600}
+  .tk:hover{text-decoration:underline}
+
+  /* A: 이름 아래 한 줄 */
+  .a .info{display:flex;gap:8px;align-items:center;margin-top:6px;font-size:14px;color:var(--g500)}
+  .a .sep{color:var(--g200)}
+
+  /* B: 한 줄 우측 정렬 */
+  .b .card{padding:18px 22px}
+  .b .row{align-items:center}
+  .b .right{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--g500);white-space:nowrap;flex-shrink:0}
+  .b .sep{color:var(--g200)}
+  .b .arrow{color:var(--g400);margin-left:6px}
+
+  /* C: 칩 */
+  .c .chips{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+  .chip{font-size:13px;font-weight:600;padding:3px 9px;border-radius:4px;white-space:nowrap}
+  .chip.t{background:var(--primary-tint);color:var(--primary)}
+  .chip.d{background:var(--g50);color:var(--g600)}
+  .chip.none{background:#fff;color:var(--g400);border:1px dashed var(--g200)}
+
+  @media(max-width:600px){
+    body{padding:32px 14px;font-size:15px}
+    .b .row{flex-direction:column;align-items:flex-start;gap:6px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>화면기획서 카드 시안</h1>
+  <p class="lead">구분선 없이 티켓 번호·배포일만 넣는 시안 3종입니다. 실제 페이지와 같은 색·폰트·카드 규격으로 그렸습니다.</p>
+
+  <section class="a">
+    <div class="opt"><b>A. 이름 아래 한 줄</b><span>현재 반영 상태 (구분선 제거됨)</span></div>
+    <p class="note">기존 구조 그대로. 변경 최소, 정보 위계가 가장 명확함.</p>
+    <div class="hub">
+      <div class="card"><div class="row"><div class="name">전체 업체 등록 · 수정</div><div class="open">기획서 열기 &rarr;</div></div>
+        <div class="info"><span class="tk">PNB-1954</span><span class="sep">·</span><span>11/26 배포</span></div></div>
+      <div class="card"><div class="row"><div class="name">상부점 관리</div><div class="open">기획서 열기 &rarr;</div></div>
+        <div class="info"><span class="tk">PNB-1973</span><span class="sep">·</span><span>12/3 배포</span></div></div>
+      <div class="card"><div class="row"><div class="name">모바일 상품 옵션 상태 관리</div><div class="open">기획서 열기 &rarr;</div></div>
+        <div class="info"><span class="tk">PNB-1813</span><span class="sep">·</span><span>배포일 미정</span></div></div>
+    </div>
+  </section>
+
+  <section class="b">
+    <div class="opt"><b>B. 한 줄 우측 정렬</b><span>'기획서 열기' 문구 대신 메타 정보</span></div>
+    <p class="note">카드 높이가 가장 낮아 목록이 늘어나도 한눈에 훑기 좋음. 카드 클릭으로 이동한다는 표시는 화살표만 남김.</p>
+    <div class="hub">
+      <div class="card"><div class="row"><div class="name">전체 업체 등록 · 수정</div>
+        <div class="right"><span class="tk">PNB-1954</span><span class="sep">·</span><span>11/26 배포</span><span class="arrow">&rarr;</span></div></div></div>
+      <div class="card"><div class="row"><div class="name">상부점 관리</div>
+        <div class="right"><span class="tk">PNB-1973</span><span class="sep">·</span><span>12/3 배포</span><span class="arrow">&rarr;</span></div></div></div>
+      <div class="card"><div class="row"><div class="name">모바일 상품 옵션 상태 관리</div>
+        <div class="right"><span class="tk">PNB-1813</span><span class="sep">·</span><span>배포일 미정</span><span class="arrow">&rarr;</span></div></div></div>
+    </div>
+  </section>
+
+  <section class="c">
+    <div class="opt"><b>C. 칩(태그)형</b><span>티켓·배포일을 각각 작은 박스로</span></div>
+    <p class="note">구분자 없이 박스로 분리돼 날짜 '/'와 섞일 여지가 없음. '배포일 미정'은 점선 칩으로 구분.</p>
+    <div class="hub">
+      <div class="card"><div class="row"><div class="name">전체 업체 등록 · 수정</div><div class="open">기획서 열기 &rarr;</div></div>
+        <div class="chips"><span class="chip t">PNB-1954</span><span class="chip d">11/26 배포</span></div></div>
+      <div class="card"><div class="row"><div class="name">상부점 관리</div><div class="open">기획서 열기 &rarr;</div></div>
+        <div class="chips"><span class="chip t">PNB-1973</span><span class="chip d">12/3 배포</span></div></div>
+      <div class="card"><div class="row"><div class="name">모바일 상품 옵션 상태 관리</div><div class="open">기획서 열기 &rarr;</div></div>
+        <div class="chips"><span class="chip t">PNB-1813</span><span class="chip none">배포일 미정</span></div></div>
+    </div>
+  </section>
+</div>
+</body>
+</html>
