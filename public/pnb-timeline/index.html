@@ -124,6 +124,7 @@ main.board{background:#fff;border:1px solid var(--line);border-radius:8px;align-
 .ghead.over-bot{box-shadow:inset 0 -2px 0 var(--teal)}
 .ghead.dragging{opacity:.4}
 .badge.new{color:#0E4F4B;background:#DDEFEA;border:1px solid #7FB5AD}
+.badge.fut{color:#4F6283;background:#fff;border:1px dashed #8A9AB3;font-weight:600}
 .gchip{flex-shrink:0;max-width:96px;height:18px;padding:0 7px;border-radius:9px;font-size:10.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
 .gchip.empty{width:18px;padding:0;font-size:12px;line-height:1;color:#8A9AB3;background:transparent;border:1px dashed #B7C3D4}
 .frac{font-family:var(--mono);font-size:11px;color:var(--sub2);flex-shrink:0;width:34px;text-align:right}
@@ -181,7 +182,11 @@ a.subrow:hover{background:var(--soft)}
 .pickchip span{font-size:13px;line-height:1}
 .lrow .n{font-size:12.5px;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lrow .p{display:flex;align-items:center;gap:6px;min-width:0}
-.lrow .p i{display:block;height:12px;border-radius:2px;background:#2E5FC2;flex-shrink:0}
+.lrow .stk{display:flex;height:16px;border-radius:3px;overflow:hidden;flex-shrink:0}
+.lrow .stk i{display:flex;align-items:center;justify-content:center;min-width:16px;height:100%;background:#2E5FC2;color:#fff;font-style:normal;font-family:var(--mono);font-size:10.5px;font-weight:600;line-height:1}
+.lrow .stk i.td{background:#C9D6EE;color:#173E8C;box-shadow:inset 0 0 0 1px #A9B8D0}
+.lhead .lg{display:inline-flex;align-items:center;gap:3px;font-weight:400;color:var(--sub);margin-left:6px}
+.lhead .lg i{display:inline-block;width:8px;height:8px;border-radius:1px}
 .lrow .p b{font-family:var(--mono);font-size:12px;color:#173E8C}
 .lrow .x{font-family:var(--mono);font-size:11.5px;text-align:right}
 .arch{flex:2 1 320px;background:var(--soft)}
@@ -322,7 +327,7 @@ textarea{width:100%;margin-top:4px;border:1px solid #C2CDDC;border-radius:6px;pa
             <h2 style="display:flex;align-items:center;gap:6px">하위 작업 담당자별 부하 <button type="button" class="help" data-help="load" aria-label="도움말">?</button></h2>
             <span class="mono" style="font-size:11px;color:var(--teal)" id="load-week"></span>
           </div>
-          <div class="lgrid lhead"><span style="text-align:left">담당자</span><span style="text-align:left;color:#173E8C;font-weight:600">진행 중</span><span>할 일</span><span>완료</span><span>이슈 아님</span></div>
+          <div class="lgrid lhead"><span style="text-align:left">담당자</span><span style="text-align:left;color:#173E8C;font-weight:600">진행 중 + 할 일<span class="lg"><i style="background:#2E5FC2"></i>진행</span><span class="lg"><i style="background:#C9D6EE;border:1px solid #A9B8D0;box-sizing:border-box"></i>할 일</span></span><span>할 일</span><span>완료</span><span>이슈 아님</span></div>
           <div id="load"></div>
         </section>
         <section class="card arch">
@@ -448,8 +453,11 @@ async function save(body){
 const PROG_GROUPS = new Set(['plan','design','dev','qa','deploy']);
 function tasksAll(){ return S.data.tasks.filter(t=>t.inActiveSprint && (PROG_GROUPS.has(t.group) || t.group==='done')); }
 function sprintTodos(){ return S.data.tasks.filter(t=>t.inActiveSprint && t.group==='todo'); }
+// 다음 스프린트(예정)에 걸린 작업: 완료·이슈 아님 빼고 상태와 상관없이 보임. 박스는 그 스프린트 주간
+function futureTasks(){ return S.data.tasks.filter(t=>t.futureSprint && t.group!=='done' && t.group!=='hold'); }
+const futLabel=t=>{ const m=/w(d{1,2})/i.exec(t.futureSprint.name||''); return m?'W'+m[1].padStart(2,'0'):wLabel(parseD(t.futureSprint.start)); };
 function baseTasks(){
-  const list = tasksAll().filter(t=>S.showDone || t.group!=='done').concat(S.showTodo ? sprintTodos() : []);
+  const list = tasksAll().filter(t=>S.showDone || t.group!=='done').concat(S.showTodo ? sprintTodos() : [], futureTasks());
   return list.sort((a,b)=>a.rank-b.rank);
 }
 // 검색어: 작업 이름·키·에픽 이름에 들어 있으면 남김(대소문자·띄어쓰기 무시)
@@ -569,6 +577,7 @@ function taskRow(t, no){
       <button type="button" class="star" data-star="${t.key}" aria-label="중요 표시" title="중요 표시" aria-pressed="${starOn}"><svg width="14" height="14" viewBox="0 0 24 24" fill="${starOn?'#E08A00':'none'}" stroke="${starOn?'#B86E00':'#A3B0C2'}" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg></button>
       <button type="button" class="ttl" data-select="${t.key}"><span class="k">${t.key}</span><span class="t" title="${esc(t.title)}">${esc(t.title)}</span>${t.memos.length?'<svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="#4F6283" stroke-width="1.4" style="flex-shrink:0" role="img" aria-label="메모 있음"><path d="M2 2.5h8v5.5H5L3 10V8H2z"/></svg>':''}</button>
       ${t.isNew?'<span class="badge new">신규</span>':''}
+      ${t.futureSprint?`<span class="badge fut" title="다음 스프린트 작업: ${esc(t.futureSprint.name)}">${futLabel(t)} 예정</span>`:''}
       ${chip}
       <span class="frac">${fr.done}/${fr.total}</span>
     </div>${cellsHtml()}${bar}${mark}</div>`;
@@ -576,8 +585,8 @@ function taskRow(t, no){
 // 상세 창 스프린트: 지금 스프린트만 보이고, 나머지는 '지난 스프린트 N개'로 접기
 function sprintsHtml(t){
   const ss=t.sprints||[]; if(!ss.length) return esc(t.sprint||'—');
-  const cur=ss.filter(x=>x.state==='active' && x.pnb), rest=ss.filter(x=>!(x.state==='active' && x.pnb));
-  let h=cur.length ? cur.map(x=>`<div>${esc(x.name)}</div>`).join('') : '<div>—</div>';
+  const cur=ss.filter(x=>x.state==='active' && x.pnb), rest=ss.filter(x=>!(x.state==='active' && x.pnb) && !(t.futureSprint && x.name===t.futureSprint.name));
+  let h=cur.length ? cur.map(x=>`<div>${esc(x.name)}</div>`).join('') : t.futureSprint ? `<div>${esc(t.futureSprint.name)} <small>(다음 스프린트)</small></div>` : '<div>—</div>';
   if(rest.length) h+=`<details class="sprpast"><summary>지난 스프린트 ${rest.length}개</summary><div class="sprlist">${rest.map(x=>`<div>${esc(x.name)}${x.pnb?'':' <small>(다른 보드)</small>'}${x.state==='future'?' <small>(예정)</small>':''}</div>`).join('')}</div></details>`;
   return h;
 }
@@ -652,16 +661,16 @@ async function saveGroupEdit(){
 
 function renderLoad(){
   const agg=new Map();
-  tasksAll().forEach(t=>{ // 활성 스프린트 작업 전체(완료 토글과 무관)
+  tasksAll().concat(sprintTodos()).forEach(t=>{ // 기준 스프린트 작업 전체(할 일 상태 작업 포함, 보기 스위치와 무관)
     subsOf(t.key).forEach(x=>{ const a=agg.get(x.who)||{prog:0,todo:0,done:0,nope:0}; a[x.col==='qa'?'prog':x.col]++; agg.set(x.who,a); });
   });
   const fri=new Date(THIS_MON); fri.setDate(fri.getDate()+4);
   $('load-week').textContent=wLabel(THIS_MON)+' · '+md(THIS_MON)+'–'+md(fri);
-  const maxP=Math.max(1,...[...agg.values()].map(a=>a.prog));
+  const maxP=Math.max(1,...[...agg.values()].map(a=>a.prog+a.todo));
   const f=n=>n?String(n):'–';
-  const rows=[...agg.entries()].sort((x,y)=>(y[1].prog-x[1].prog)||(y[1].todo-x[1].todo));
+  const rows=[...agg.entries()].sort((x,y)=>(y[1].prog+y[1].todo-x[1].prog-x[1].todo)||(y[1].prog-x[1].prog));
   $('load').innerHTML = rows.length ? rows.map(([n,a])=>`<button type="button" class="lgrid lrow${S.picked===n?' on':''}" data-pickwho="${esc(n)}">
-    <span class="n">${esc(n)}</span><span class="p">${a.prog?`<i style="width:${Math.round(a.prog/maxP*80)}%"></i>`:''}<b>${f(a.prog)}</b></span>
+    <span class="n">${esc(n)}</span><span class="p" title="진행 중 ${a.prog}건 · 할 일 ${a.todo}건 · 합계 ${a.prog+a.todo}건">${a.prog+a.todo?`<span class="stk" style="width:${Math.round((a.prog+a.todo)/maxP*72)}%">${a.prog?`<i style="flex:${a.prog}">${a.prog}</i>`:''}${a.todo?`<i class="td" style="flex:${a.todo}">${a.todo}</i>`:''}</span>`:''}<b>${f(a.prog+a.todo)}</b></span>
     <span class="x" style="color:#33445E">${f(a.todo)}</span><span class="x" style="color:#0E4F4B">${f(a.done)}</span><span class="x" style="color:#6B7A93">${f(a.nope)}</span></button>`).join('')
     : '<div class="empty-msg">기준 스프린트 작업이 없습니다.</div>';
 }
@@ -739,6 +748,7 @@ function renderDetail(){
 const HELP = {
   board: `<h4>사용법</h4><ul>
     <li><b>목록</b>: 제목 옆에 적힌 기준 스프린트(PNB 보드에서 지금 진행 중인 스프린트)에 있는 작업 중 기획~배포 대기 상태. 툴바의 '할 일 보기'·'완료 보기' 스위치를 켜면(초록) 그 작업도 보임. 백로그는 안 보임</li>
+    <li><b>다음 스프린트</b>: 지라에서 다음(예정) 스프린트에 넣은 작업도 'W51 예정' 표시와 함께 보임. 박스는 그 스프린트 주간에 놓이고, 스프린트가 바뀌면 동기화 때 따라 옮겨짐</li>
     <li><b>박스</b>: 계획 주간(팀이 정한 기간). 색은 상태 — 해야 할 일 → 진행 중 → QA·배포 대기 → 최종 완료로 갈수록 진해짐. ◆는 배포 예정일·완료일</li>
     <li><b>기한 따라가기</b>: 지라에서 기한이 바뀌면 다음 동기화 때 박스 끝이 새 기한 주로 맞춰짐(시작 주는 그대로)</li>
     <li><b>박스 옮기기</b>: 박스를 끌면 기간 이동, 오른쪽 끝을 끌면 기간 늘리기·줄이기</li>
@@ -755,8 +765,9 @@ const HELP = {
   </ul>`,
   load: `<h4>하위 작업 담당자별 부하</h4><ul>
     <li>지금 보이는 작업(기준 스프린트)에 달린 하위 작업을 담당자별로 셈</li>
-    <li><b>막대</b>는 진행 중인 하위 작업 수 = 지금 손대고 있는 일</li>
-    <li><b>할 일</b>은 곧 할 일, <b>완료·이슈 아님</b>은 참고용 숫자</li>
+    <li><b>막대</b>는 진행 중(진한 파랑) + 할 일(연한 파랑)을 이어 붙인 것 = 이번 스프린트에 그 사람이 할 일 전체. 막대 안 숫자는 각각의 건수, 막대 옆 숫자는 합계(마우스를 올리면 내역)</li>
+    <li>할 일 상태인 작업의 하위 작업도 셈('할 일 보기' 스위치와 상관없음) · <b>완료·이슈 아님</b>은 참고용 숫자</li>
+    <li>막대가 긴 순서(진행 중+할 일)로 정렬</li>
     <li>완료는 최종 완료·작업 완료·기획 완료·QA완료 등 완료 상태 전부</li>
     <li>이름을 누르면 그 사람이 맡은 작업만 진하게 보임 · 툴바의 '○○ 작업만 강조 중 ✕'나 Esc로 해제</li>
   </ul>`,

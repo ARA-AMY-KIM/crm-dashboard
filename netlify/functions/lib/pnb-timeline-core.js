@@ -84,6 +84,22 @@ function mondayOf(isoDate) {
 }
 const weeksBetween = (monA, monB) => Math.round((new Date(monB) - new Date(monA)) / (7 * DAY));
 const dateOnly = (v) => (v ? String(v).slice(0, 10) : null);
+const kstDate = (v) => (v ? new Date(Date.parse(v) + 9 * 3600000).toISOString().slice(0, 10) : null);
+
+// 다음(예정) 스프린트: PNB 보드의 진행 중 스프린트에 없고 예정 스프린트에만 걸린 작업 → 가장 이른 예정 스프린트
+const PNB_BOARD = 755;
+function futureSprintOf(sprints) {
+  const s = (Array.isArray(sprints) ? sprints : []).filter((x) => x.boardId === PNB_BOARD);
+  if (s.some((x) => x.state === "active")) return null;
+  const f = s.filter((x) => x.state === "future" && x.startDate).sort((a, b) => (a.startDate < b.startDate ? -1 : 1))[0];
+  if (!f) return null;
+  return { id: f.id, name: f.name || "", start: kstDate(f.startDate), end: kstDate(f.endDate) || kstDate(f.startDate) };
+}
+// 예정 스프린트 주간에 맞춘 계획 박스
+function sprintPlan(fs) {
+  const start = mondayOf(fs.start);
+  return { plan_start: start, plan_weeks: Math.max(1, weeksBetween(start, mondayOf(fs.end)) + 1) };
+}
 
 // ── 지라 (읽기 전용) ─────────────────────────────────────────
 function jiraHeaders() {
@@ -279,9 +295,10 @@ async function runSync(mode) {
     const keysAll = rows.map((r) => r.key);
     const prevKind = new Map();
     const prevDue = new Map(); // 기한 변경 감지용: 지난 동기화 때의 기한
+    const prevSprints = new Map(); // 예정 스프린트 변경 감지용
     for (let i = 0; i < keysAll.length; i += 200) {
-      const part = await sbSelect(`jira_issues?select=key,kind,due_date&key=${inList(keysAll.slice(i, i + 200))}`);
-      part.forEach((p) => { prevKind.set(p.key, p.kind); prevDue.set(p.key, p.due_date || null); });
+      const part = await sbSelect(`jira_issues?select=key,kind,due_date,sprints&key=${inList(keysAll.slice(i, i + 200))}`);
+      part.forEach((p) => { prevKind.set(p.key, p.kind); prevDue.set(p.key, p.due_date || null); prevSprints.set(p.key, p.sprints || null); });
     }
 
     try {
@@ -351,6 +368,21 @@ async function runSync(mode) {
     }
     extra.due_moved = dueMoved; // sync_runs에는 컬럼이 없어 결과로만 돌려줌
 
+    // 예정 스프린트에 새로 걸리면(또는 다른 예정 스프린트로 바뀌면) 계획 박스를 그 스프린트 주간으로
+    let sprintMoved = 0;
+    for (const r of taskRows) {
+      const p = plans.get(r.key);
+      const fs = futureSprintOf(r.sprints);
+      if (!p || !fs) continue;
+      const prevFs = prevKind.has(r.key) ? futureSprintOf(prevSprints.get(r.key)) : null;
+      if (prevFs && prevFs.id === fs.id) continue;
+      const np = sprintPlan(fs);
+      if (np.plan_start === p.plan_start && np.plan_weeks === p.plan_weeks) continue;
+      await sbPatch(`task_plan?task_key=eq.${r.key}`, np);
+      p.plan_start = np.plan_start; p.plan_weeks = np.plan_weeks; sprintMoved++;
+    }
+    extra.sprint_moved = sprintMoved;
+
     // 상태에 따른 보관 / 해제
     const doneCut = Date.now() - DONE_KEEP_DAYS * DAY;
     const toArchive = { no_issue: [], done_expired: [] };
@@ -410,4 +442,5 @@ async function syncGroupArchive(nowIso) {
 module.exports = {
   JIRA_BASE, DONE_KEEP_DAYS, taskGroup, subGroup, BAR_OF_GROUP, kstToday, mondayOf,
   sb, sbSelect, sbSelectAll, sbPatch, sbInsert, sbUpsert, inList, runSync, syncGroupArchive, jiraSearchAll, toRow,
+  futureSprintOf, sprintPlan,
 };
