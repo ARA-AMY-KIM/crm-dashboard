@@ -1,7 +1,8 @@
 // PNB 스쿼드 작업 타임라인 — 공용 코드 (지라 조회 · Supabase REST · 상태 분류 · 동기화)
-// 지라는 읽기 전용: 이 파일의 지라 호출은 search/jql(조회)와 issue/bulkfetch(조회)뿐이다.
+// 지라는 읽기 전용: 이 파일의 지라 호출은 search/jql(조회), issue/bulkfetch(조회), board/{id}/sprint(조회)뿐이다.
 
 const JIRA_BASE = "https://ajnetworks.atlassian.net/rest/api/3";
+const JIRA_AGILE = "https://ajnetworks.atlassian.net/rest/agile/1.0";
 const PROJECT = "PNB";
 // 설계 문서: 버그 유형도 작업으로 포함. JQL에서 한글 유형 이름은 결과 0건이 돼서 ID로 지정
 const TASK_TYPE_IDS = ["10007", "10012"]; // 작업, 버그
@@ -111,6 +112,19 @@ function jiraHeaders() {
     "Content-Type": "application/json",
     Accept: "application/json",
   };
+}
+
+// 스프린트 시작·종료는 티켓 수정 시각을 바꾸지 않아 증분 동기화에 안 잡힘.
+// 지라의 PNB 보드 진행 중 스프린트와 저장된 값이 다르면, 달라진 스프린트 id를 돌려줌(조회 전용 API)
+async function changedActiveSprintIds() {
+  const res = await fetch(`${JIRA_AGILE}/board/${PNB_BOARD}/sprint?state=active`, { headers: jiraHeaders() });
+  if (!res.ok) throw new Error(`지라 스프린트 조회 실패 ${res.status}`);
+  const jira = ((await res.json()).values || []).map((x) => x.id);
+  const filter = encodeURIComponent(JSON.stringify([{ boardId: PNB_BOARD, state: "active" }]));
+  const rows = await sbSelectAll(`jira_issues?select=sprints&kind=eq.task&sync_state=eq.active&sprints=cs.${filter}`);
+  const db = new Set();
+  rows.forEach((r) => (r.sprints || []).forEach((x) => { if (x.boardId === PNB_BOARD && x.state === "active") db.add(x.id); }));
+  return [...new Set([...jira.filter((id) => !db.has(id)), ...[...db].filter((id) => !jira.includes(id))])];
 }
 
 // pnb-plan의 fetchAll과 같은 방식(POST /search/jql + nextPageToken). 오류 응답은 예외로 올림.
@@ -259,6 +273,15 @@ async function runSync(mode) {
       // 상대 시간(-N분)이라 지라 계정 시간대와 무관
       const upd = await jiraSearchAll(`project = ${PROJECT} AND updated >= -${sinceMin}m ORDER BY updated`);
       upd.forEach((i) => fetched.set(i.key, i));
+      // 진행 중 스프린트가 바뀌었으면(새 스프린트 시작 / 지난 스프린트 종료) 그 스프린트들의 작업을 다시 읽음
+      try {
+        const ids = await changedActiveSprintIds();
+        if (ids.length) {
+          const more = await jiraSearchAll(`project = ${PROJECT} AND issuetype in (${TASK_TYPE_IDS.join(", ")}) AND sprint in (${ids.join(",")}) ORDER BY key`);
+          more.forEach((i) => fetched.set(i.key, i));
+          extra.sprint_changed = { ids, refetched: more.length };
+        }
+      } catch (e) { extra.sprint_check_error = e.message; }
     }
 
     const nowIso = new Date().toISOString();
@@ -442,5 +465,5 @@ async function syncGroupArchive(nowIso) {
 module.exports = {
   JIRA_BASE, DONE_KEEP_DAYS, taskGroup, subGroup, BAR_OF_GROUP, kstToday, mondayOf,
   sb, sbSelect, sbSelectAll, sbPatch, sbInsert, sbUpsert, inList, runSync, syncGroupArchive, jiraSearchAll, toRow,
-  futureSprintOf, sprintPlan,
+  futureSprintOf, sprintPlan, changedActiveSprintIds,
 };

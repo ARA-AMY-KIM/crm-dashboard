@@ -124,7 +124,7 @@ main.board{background:#fff;border:1px solid var(--line);border-radius:8px;align-
 .ghead.over-bot{box-shadow:inset 0 -2px 0 var(--teal)}
 .ghead.dragging{opacity:.4}
 .badge.new{color:#0E4F4B;background:#DDEFEA;border:1px solid #7FB5AD}
-.badge.fut{color:#4F6283;background:#fff;border:1px dashed #8A9AB3;font-weight:600}
+.bar.fut{border-style:dashed;border-width:1.5px;border-color:#4F6283 !important}
 .gchip{flex-shrink:0;max-width:96px;height:18px;padding:0 7px;border-radius:9px;font-size:10.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
 .gchip.empty{width:18px;padding:0;font-size:12px;line-height:1;color:#8A9AB3;background:transparent;border:1px dashed #B7C3D4}
 .frac{font-family:var(--mono);font-size:11px;color:var(--sub2);flex-shrink:0;width:34px;text-align:right}
@@ -514,6 +514,7 @@ const LEGEND=`<span class="legend">
   <span><i style="background:#9DB7EB;border:1px solid #7C9DDD"></i>진행 중</span>
   <span><i style="background:#4A72CC;border:1px solid #4A72CC"></i>QA·배포 대기</span>
   <span><i style="background:#24396A;border:1px solid #24396A"></i>최종 완료</span>
+  <span><i style="background:#F3F6FB;border:1.5px dashed #4F6283;box-sizing:border-box"></i>다음 스프린트</span>
   <span><i style="width:7px;height:7px;background:#101B2E;transform:rotate(45deg)"></i>배포 예정일·완료일</span>
 </span>`;
 function renderBoard(){
@@ -558,8 +559,8 @@ function taskRow(t, no){
   if(!on && p.e<=0) bar=`<button type="button" class="past" data-select="${t.key}" title="계획 주간 ${wLabel(parseD(p.start))}${p.weeks>1?'–'+wLabel(addWeeks(parseD(p.start),p.weeks-1)):''}이 화면보다 앞이라 박스가 안 보임. 눌러서 옆 창에서 '이번 주로 옮기기'"><i style="background:${c.bg};border-color:${c.bd}"></i><span>${wLabel(addWeeks(parseD(p.start),p.weeks-1))}까지</span></button>`;
   if(on){
     const rad=`${cutL?0:4}px ${cutR?0:4}px ${cutR?0:4}px ${cutL?0:4}px`;
-    const label=`${t.title}, ${wLabel(parseD(p.start))}부터 ${p.weeks}주, 상태 ${t.status}`;
-    bar=`<button type="button" class="bar${S.preview&&S.preview.key===t.key||sel?' active':''}${overPlan(t)?' over':''}" data-bar="${t.key}" aria-label="${esc(label)}"
+    const label=`${t.title}, ${wLabel(parseD(p.start))}부터 ${p.weeks}주, 상태 ${t.status}${t.futureSprint?', 다음 스프린트 '+t.futureSprint.name:''}`;
+    bar=`<button type="button" class="bar${S.preview&&S.preview.key===t.key||sel?' active':''}${overPlan(t)?' over':''}${t.futureSprint?' fut':''}" data-bar="${t.key}" aria-label="${esc(label)}"${t.futureSprint?` title="다음 스프린트(${futLabel(t)}) 작업 · 스프린트가 시작되면 실선으로 바뀜"`:''}
       style="grid-column:${vs+2} / span ${Math.max(1,ve-vs)};margin:0 ${cutR?0:4}px 0 ${cutL?0:4}px;border-radius:${rad};background:${c.bg};color:${c.tx};border-color:${c.bd};--ring:${t.bar==='prog'?'#9DB6EA':c.bd}">
       <span class="bf"></span>
       ${dep.short?`<span class="dep"><i></i>${dep.short}</span>`:''}
@@ -577,7 +578,6 @@ function taskRow(t, no){
       <button type="button" class="star" data-star="${t.key}" aria-label="중요 표시" title="중요 표시" aria-pressed="${starOn}"><svg width="14" height="14" viewBox="0 0 24 24" fill="${starOn?'#E08A00':'none'}" stroke="${starOn?'#B86E00':'#A3B0C2'}" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg></button>
       <button type="button" class="ttl" data-select="${t.key}"><span class="k">${t.key}</span><span class="t" title="${esc(t.title)}">${esc(t.title)}</span>${t.memos.length?'<svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="#4F6283" stroke-width="1.4" style="flex-shrink:0" role="img" aria-label="메모 있음"><path d="M2 2.5h8v5.5H5L3 10V8H2z"/></svg>':''}</button>
       ${t.isNew?'<span class="badge new">신규</span>':''}
-      ${t.futureSprint?`<span class="badge fut" title="다음 스프린트 작업: ${esc(t.futureSprint.name)}">${futLabel(t)} 예정</span>`:''}
       ${chip}
       <span class="frac">${fr.done}/${fr.total}</span>
     </div>${cellsHtml()}${bar}${mark}</div>`;
@@ -748,7 +748,7 @@ function renderDetail(){
 const HELP = {
   board: `<h4>사용법</h4><ul>
     <li><b>목록</b>: 제목 옆에 적힌 기준 스프린트(PNB 보드에서 지금 진행 중인 스프린트)에 있는 작업 중 기획~배포 대기 상태. 툴바의 '할 일 보기'·'완료 보기' 스위치를 켜면(초록) 그 작업도 보임. 백로그는 안 보임</li>
-    <li><b>다음 스프린트</b>: 지라에서 다음(예정) 스프린트에 넣은 작업도 'W51 예정' 표시와 함께 보임. 박스는 그 스프린트 주간에 놓이고, 스프린트가 바뀌면 동기화 때 따라 옮겨짐</li>
+    <li><b>다음 스프린트</b>: 지라에서 다음(예정) 스프린트에 넣은 작업도 보임. 박스는 <b>점선</b>으로 그 스프린트 주간에 놓이고(색은 지금 상태), 그 스프린트가 시작되면 실선으로 바뀜(평일 08~20시 30분마다 동기화 때, 바로 보려면 '지금 동기화'). 지라에서 다른 예정 스프린트로 옮기면 동기화 때 박스도 따라 옮겨짐</li>
     <li><b>박스</b>: 계획 주간(팀이 정한 기간). 색은 상태 — 해야 할 일 → 진행 중 → QA·배포 대기 → 최종 완료로 갈수록 진해짐. ◆는 배포 예정일·완료일</li>
     <li><b>기한 따라가기</b>: 지라에서 기한이 바뀌면 다음 동기화 때 박스 끝이 새 기한 주로 맞춰짐(시작 주는 그대로)</li>
     <li><b>박스 옮기기</b>: 박스를 끌면 기간 이동, 오른쪽 끝을 끌면 기간 늘리기·줄이기</li>
