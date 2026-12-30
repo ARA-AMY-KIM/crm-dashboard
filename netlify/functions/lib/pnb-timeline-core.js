@@ -96,10 +96,22 @@ function futureSprintOf(sprints) {
   if (!f) return null;
   return { id: f.id, name: f.name || "", start: kstDate(f.startDate), end: kstDate(f.endDate) || kstDate(f.startDate) };
 }
-// 예정 스프린트 주간에 맞춘 계획 박스
-function sprintPlan(fs) {
+// 예정 스프린트 주간에서 시작하는 계획 박스. 기한이 스프린트보다 뒤면 기한 주까지
+function sprintPlan(fs, dueDate) {
   const start = mondayOf(fs.start);
-  return { plan_start: start, plan_weeks: Math.max(1, weeksBetween(start, mondayOf(fs.end)) + 1) };
+  let end = mondayOf(fs.end);
+  if (dueDate && mondayOf(dueDate) > end) end = mondayOf(dueDate);
+  return { plan_start: start, plan_weeks: Math.max(1, weeksBetween(start, end) + 1) };
+}
+// 이번 동기화에서 예정 스프린트에 맞춰 박스를 옮길 작업이면 새 계획, 아니면 null.
+// 지난 스프린트를 거친 이월 작업은 제외: 스프린트 종료~다음 시작 사이에는 이월 작업도 '예정'만 걸린 것처럼 보임
+function sprintMove(row, known, prevSprints) {
+  const fs = futureSprintOf(row.sprints);
+  if (!fs) return null;
+  if (row.sprints.some((x) => x.boardId === PNB_BOARD && x.state === "closed")) return null;
+  const prevFs = known ? futureSprintOf(prevSprints) : null;
+  if (prevFs && prevFs.id === fs.id) return null;
+  return sprintPlan(fs, row.due_date);
 }
 
 // ── 지라 (읽기 전용) ─────────────────────────────────────────
@@ -391,15 +403,12 @@ async function runSync(mode) {
     }
     extra.due_moved = dueMoved; // sync_runs에는 컬럼이 없어 결과로만 돌려줌
 
-    // 예정 스프린트에 새로 걸리면(또는 다른 예정 스프린트로 바뀌면) 계획 박스를 그 스프린트 주간으로
+    // 예정 스프린트에 새로 걸리면(또는 다른 예정 스프린트로 바뀌면) 계획 박스를 그 스프린트 주간부터 기한 주까지로
     let sprintMoved = 0;
     for (const r of taskRows) {
       const p = plans.get(r.key);
-      const fs = futureSprintOf(r.sprints);
-      if (!p || !fs) continue;
-      const prevFs = prevKind.has(r.key) ? futureSprintOf(prevSprints.get(r.key)) : null;
-      if (prevFs && prevFs.id === fs.id) continue;
-      const np = sprintPlan(fs);
+      const np = p && sprintMove(r, prevKind.has(r.key), prevSprints.get(r.key));
+      if (!np) continue;
       if (np.plan_start === p.plan_start && np.plan_weeks === p.plan_weeks) continue;
       await sbPatch(`task_plan?task_key=eq.${r.key}`, np);
       p.plan_start = np.plan_start; p.plan_weeks = np.plan_weeks; sprintMoved++;
@@ -465,5 +474,5 @@ async function syncGroupArchive(nowIso) {
 module.exports = {
   JIRA_BASE, DONE_KEEP_DAYS, taskGroup, subGroup, BAR_OF_GROUP, kstToday, mondayOf,
   sb, sbSelect, sbSelectAll, sbPatch, sbInsert, sbUpsert, inList, runSync, syncGroupArchive, jiraSearchAll, toRow,
-  futureSprintOf, sprintPlan, changedActiveSprintIds,
+  futureSprintOf, sprintPlan, sprintMove, changedActiveSprintIds,
 };
